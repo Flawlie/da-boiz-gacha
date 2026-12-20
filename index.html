@@ -1,7 +1,9 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Da Boiz Gacha</title>
-<meta name="claude:search" content="A gacha card game for a friend group. Pull packs, flip cards across seven rarities, earn BB coins from daily bonuses, mini-games and quests, collect index and set rewards, send cards to get graded PSA 1 to 10, and trade with other players. Secret and mythic pulls trigger full-screen animations. Dark night-time look with a group photo banner, like the summon screen of a mobile gacha game.">
-<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;700&family=Dela+Gothic+One&display=swap">
 <style>
 /* Layout: full-bleed photo banner, tab row, then one centered column per tab.
@@ -330,8 +332,30 @@ select, input[type="text"], input[type="number"] { font: inherit; min-height: 44
   .r-secret .front, .r-secret.got, .slab.gem { animation: none; }
   #fx *, #mx *, .scene-mog *, .scene-sky * { animation-duration: .01s !important; animation-delay: 0s !important; }
 }
+#gm, #dm { position: fixed; inset: 0; z-index: 58; display: grid; place-items: center; padding: 16px; background: rgba(3,5,4,.92); overflow-y: auto; }
+#auth { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 16px; background: rgba(3,5,4,.94); }
+#auth[hidden], #dm[hidden], #gm[hidden] { display: none; }
+.modal input, .form-row input, .form-row select, .bb-row input, .bb-row select { font: inherit; color: var(--ink); background: var(--ground); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; min-width: 0; }
+.chipbtn { font: inherit; cursor: pointer; background: transparent; }
+.form-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.form-row label { color: var(--muted); font-size: .9rem; }
+.listing-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+.listing { display: grid; gap: 8px; align-content: start; min-width: 0; }
+.listing .l-info { display: grid; gap: 2px; font-size: .86rem; color: var(--muted); }
+.listing .l-price { font-family: var(--font-mono); color: var(--bb); font-size: 1rem; }
+.fight-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--ground); cursor: pointer; text-align: left; font: inherit; color: var(--ink); width: 100%; }
+.fight-row.on { border-color: var(--porch); }
+.fight-row .ord { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-family: var(--font-mono); font-size: .8rem; background: var(--line); }
+.fight-row.on .ord { background: var(--porch); color: var(--porch-ink); }
+.fight-list { display: grid; gap: 6px; max-height: 42vh; overflow-y: auto; }
+.round { padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; display: grid; gap: 4px; text-align: left; width: 100%; }
+.round.win { border-color: var(--good); }
+.round.lose { border-color: var(--bad); }
+.duel-banner { font-family: var(--font-display); font-size: 1.5rem; }
+@media (max-width: 700px) { .listing-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>
-
+</head>
+<body>
 <header class="hero">
   <img src="da_boiz.jpg" alt="The group laughing together outside at night">
   <div class="wrap">
@@ -342,6 +366,7 @@ select, input[type="text"], input[type="number"] { font: inherit; min-height: 44
       <span class="chip">Pulls <b id="statPulls">0</b></span>
       <span class="chip">Found <b id="statFound">0</b> / <b id="statTotal">0</b></span>
       <span class="chip">Player <b id="acctChip">...</b></span>
+      <button class="chip chipbtn" id="signOut" type="button" hidden>Sign out</button>
     </div>
   </div>
 </header>
@@ -352,7 +377,9 @@ select, input[type="text"], input[type="number"] { font: inherit; min-height: 44
     <a class="tab" href="#collection" data-tab="collection">Collection</a>
     <a class="tab" href="#earn" data-tab="earn">Earn</a>
     <a class="tab" href="#quests" data-tab="quests">Quests</a>
+    <a class="tab" href="#market" data-tab="market">Market</a>
     <a class="tab" href="#trade" data-tab="trade">Trade</a>
+    <a class="tab" href="#duels" data-tab="duels">Duels</a>
     <a class="tab" href="#players" data-tab="players">Players</a>
     <a class="tab" href="#odds" data-tab="odds">Odds</a>
   </div>
@@ -420,10 +447,28 @@ select, input[type="text"], input[type="number"] { font: inherit; min-height: 44
     <div class="stack" id="questAll"></div>
   </section>
 
+  <section data-view="market" aria-labelledby="marketTitle" hidden>
+    <div class="head"><h2 id="marketTitle">Marketplace</h2></div>
+    <p class="sub">Sell cards and slabs to other players. The listed item is held safely until it sells or you cancel. The seller pays a 5% fee.</p>
+    <div class="panel">
+      <h3>List something</h3>
+      <div class="form-row">
+        <label for="mkItem">Item</label><select id="mkItem"></select>
+        <label for="mkPrice">Price (BB)</label><input type="number" id="mkPrice" min="1" step="1">
+        <button class="btn primary" id="mkList" type="button">List it</button>
+      </div>
+      <p class="msg" id="mkMsg" aria-live="polite"></p>
+    </div>
+    <div class="head"><h3>For sale</h3>
+      <div class="form-row"><label for="mkSort">Sort</label>
+        <select id="mkSort"><option value="new">Newest</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option><option value="deal">Best deals</option></select></div>
+    </div>
+    <div class="listing-grid" id="mkList2"></div>
+  </section>
+
   <section data-view="trade" aria-labelledby="tradeTitle" hidden>
     <div class="head"><h2 id="tradeTitle">Trade</h2></div>
-    <p class="banner" id="tradeLocal" hidden>Trading needs a signed-in account on the shared page. You are playing offline on this device.</p>
-    <div id="tradeWrap" class="stack">
+    <div class="stack">
       <div class="panel">
         <div class="bb-row">
           <label for="tradeTo">Trade with</label>
@@ -445,12 +490,30 @@ select, input[type="text"], input[type="number"] { font: inherit; min-height: 44
     </div>
   </section>
 
+  <section data-view="duels" aria-labelledby="duelTitle" hidden>
+    <div class="head"><h2 id="duelTitle">Duels</h2><span class="sub" id="duelRecord"></span></div>
+    <p class="sub">Pick 3 fighters, best of 3 rounds. Power comes from rarity and PSA grade, with a random roll each round. The winner takes both wagers minus a 5% fee. Your fighters are never lost.</p>
+    <div class="panel">
+      <h3>Start a duel</h3>
+      <div class="form-row">
+        <label for="duelOpp">Opponent</label><select id="duelOpp"></select>
+        <label for="duelWager">Wager (BB)</label><input type="number" id="duelWager" min="0" step="1" value="0">
+        <button class="btn primary" id="duelCreate" type="button">Choose fighters</button>
+      </div>
+      <p class="msg" id="duelMsg" aria-live="polite"></p>
+    </div>
+    <h3>Open duels</h3>
+    <div class="stack" id="duelOpen"></div>
+    <h3>Recent results</h3>
+    <div class="stack" id="duelDone"></div>
+  </section>
+
   <section data-view="players" aria-labelledby="playersTitle" hidden>
     <div class="head"><h2 id="playersTitle">Players</h2></div>
     <p class="sub" id="playersNote">Net worth is BB plus the value of every card and slab.</p>
     <div class="table-scroll">
       <table>
-        <thead><tr><th>#</th><th>Player</th><th>Found</th><th>Net worth</th><th></th></tr></thead>
+        <thead><tr><th>#</th><th>Player</th><th>Found</th><th>Duels</th><th>Net worth</th><th></th></tr></thead>
         <tbody id="playersBody"></tbody>
       </table>
     </div>
@@ -476,13 +539,29 @@ select, input[type="text"], input[type="number"] { font: inherit; min-height: 44
 
 </main>
 
+<div id="auth" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <div class="modal">
+    <h2 id="authTitle">Da Boiz Gacha</h2>
+    <p class="sub">Log in with your email and password. New here? Fill it in and hit Sign up.</p>
+    <label for="authEmail">Email</label>
+    <input type="email" id="authEmail" autocomplete="email">
+    <label for="authPass">Password (at least 6 characters)</label>
+    <input type="password" id="authPass" autocomplete="current-password">
+    <div class="btns">
+      <button class="btn primary" id="authLogin" type="button">Log in</button>
+      <button class="btn" id="authSignup" type="button">Sign up</button>
+    </div>
+    <p class="msg" id="authMsg" aria-live="polite"></p>
+  </div>
+</div>
+
 <div id="acct" role="dialog" aria-modal="true" aria-labelledby="acctTitle" hidden>
   <div class="modal">
-    <h2 id="acctTitle">Make your account</h2>
-    <p class="sub">Pick a username. You start with 500 BB and a free ×10 pack.</p>
+    <h2 id="acctTitle">Pick your username</h2>
+    <p class="sub">2 to 16 characters. You start with 500 BB and a free ×10 pack.</p>
     <label for="acctName">Username</label>
     <input type="text" id="acctName" maxlength="16" autocomplete="off">
-    <button class="btn primary" id="acctGo" type="button">Create account</button>
+    <button class="btn primary" id="acctGo" type="button">Create profile</button>
     <p class="msg" id="acctMsg" aria-live="polite"></p>
   </div>
 </div>
@@ -491,6 +570,13 @@ select, input[type="text"], input[type="number"] { font: inherit; min-height: 44
   <div class="gm-box">
     <div class="head"><h3 id="gmTitle"></h3><button class="btn small" id="gmClose" type="button">Close</button></div>
     <div id="gmBody"></div>
+  </div>
+</div>
+
+<div id="dm" role="dialog" aria-modal="true" aria-labelledby="dmTitle" hidden>
+  <div class="gm-box">
+    <div class="head"><h3 id="dmTitle"></h3><button class="btn small" id="dmClose" type="button">Close</button></div>
+    <div id="dmBody" class="stack"></div>
   </div>
 </div>
 
@@ -520,58 +606,11 @@ select, input[type="text"], input[type="number"] { font: inherit; min-height: 44
 
 <div id="toast" role="status" hidden></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.min.js"></script>
 <script>
 (function () {
 'use strict';
-
-/* ================= Config: edit these to change the game ================= */
-var KEY = 'da-boiz-gacha-v2', OLD_KEY = 'da-boiz-gacha-v1';
-var START_BB = 500;        // coins a new account starts with
-var PRICE1 = 180;          // one pull
-var PRICE10 = 1500;        // ten pulls
-var FREE_MS = 10 * 60 * 1000; // free x10 pack every 10 minutes
-var SELL_RATE = 0.5;       // selling pays this share of a card's value
-var FEE_RATE = 0.1;        // grading fee as a share of the card's base value
-var FEE_MIN = 20;
-
-// Earning BB without waiting for the free pack
-var DAILY_BONUS = 100, DAILY_STEP = 20, DAILY_STREAK_MAX = 7; // day 1 pays 100, day 7 and later pay 220
-var GAME_DAILY_CAP = 1500;  // most BB the mini-games can pay out per day
-var GAMES = {
-  quiz:  { name: "Who's That?",     cd: 5 * 60000, cap: 100, desc: 'Name 10 friends from their photo. 8 BB for each right answer, +20 for a perfect round.' },
-  react: { name: 'Reaction Rush',   cd: 4 * 60000, cap: 80,  desc: 'Tap the moment the pad turns green. Five rounds, and faster taps pay more.' },
-  hilo:  { name: 'Higher or Lower', cd: 4 * 60000, cap: 210, desc: 'Guess if the next card is worth more or less. Cash out any time, but a wrong guess busts your streak.' }
-};
-// Index rewards: first time you own each card. Set rewards: find every card of a rarity.
-var INDEX_REWARD = { common: 15, uncommon: 40, rare: 120, epic: 300, legendary: 800, mythic: 2000, secret: 4000 };
-var SET_REWARD = {
-  common: { bb: 150 }, uncommon: { bb: 400 }, rare: { bb: 1000, gt: 1 }, epic: { bb: 2500, bp: 1 },
-  legendary: { bb: 6000, bp: 2, gt: 2 }, mythic: { bb: 15000, bp: 3 }, secret: { bb: 40000, bp: 5 }
-};
-// Rewards can hold bb (coins), bp (bonus x10 packs) and gt (free grading tickets).
-var DAILY_QUESTS = [
-  { id: 'dq_pull',  text: 'Pull 10 cards',      key: 'pulls',  need: 10, r: { bb: 120 } },
-  { id: 'dq_game',  text: 'Play 2 mini-games',  key: 'games',  need: 2,  r: { bb: 100 } },
-  { id: 'dq_grade', text: 'Send 1 card to PSA', key: 'graded', need: 1,  r: { bb: 150 } }
-];
-function stPulls(p) { return p.pulls; }
-function stRarity(k) { return function (p) { return p.st.pr[k] || 0; }; }
-var QUESTS = [
-  { id: 'q_first',  text: 'Pull your first card',     need: 1,   stat: stPulls,                          r: { bb: 100 } },
-  { id: 'q_p100',   text: 'Pull 100 cards',           need: 100, stat: stPulls,                          r: { bb: 500 } },
-  { id: 'q_p500',   text: 'Pull 500 cards',           need: 500, stat: stPulls,                          r: { bb: 2000, bp: 1 } },
-  { id: 'q_epic',   text: 'Pull an Epic card',        need: 1,   stat: stRarity('epic'),                 r: { bb: 200 } },
-  { id: 'q_leg',    text: 'Pull a Legendary card',    need: 1,   stat: stRarity('legendary'),            r: { bb: 400, gt: 1 } },
-  { id: 'q_myth',   text: 'Pull a Mythic card',       need: 1,   stat: stRarity('mythic'),               r: { bb: 800, bp: 1 } },
-  { id: 'q_secret', text: 'Pull a Secret card',       need: 1,   stat: stRarity('secret'),               r: { bb: 3000, bp: 2 } },
-  { id: 'q_grade',  text: 'Get a card graded',        need: 1,   stat: function (p) { return p.st.gr; }, r: { bb: 150 } },
-  { id: 'q_g8',     text: 'Get a PSA 8 or higher',    need: 8,   stat: function (p) { return p.st.gb; }, r: { bb: 400, gt: 1 } },
-  { id: 'q_g10',    text: 'Get a PSA 10',             need: 10,  stat: function (p) { return p.st.gb; }, r: { bb: 3000, bp: 2 } },
-  { id: 'q_games',  text: 'Play 10 mini-games',       need: 10,  stat: function (p) { return p.st.gm; }, r: { bb: 300 } },
-  { id: 'q_sell',   text: 'Sell 10 cards',            need: 10,  stat: function (p) { return p.st.sl; }, r: { bb: 200 } },
-  { id: 'q_trade',  text: 'Complete a trade',         need: 1,   stat: function (p) { return p.st.tr; }, r: { bb: 300 } }
-];
-
+/* ================= Game data: edit these to change the game ================= */
 var RARITIES = [
   { key: 'common',    label: 'Common',    weight: 45, stars: 1, value: 10 },
   { key: 'uncommon',  label: 'Uncommon',  weight: 25, stars: 2, value: 30 },
@@ -626,6 +665,7 @@ var SCENES = {
   ] }
 };
 
+
 /* ================= Helpers ================= */
 var TIER = {}, CHAR = {};
 RARITIES.forEach(function (t, i) { t.rank = i; TIER[t.key] = t; });
@@ -644,242 +684,182 @@ function mmss(ms) { var s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':
 var toastTimer = 0;
 function toast(msg) { var t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.hidden = true; }, 3200); }
 
-/* ================= Player state ================= */
-var mode = 'boot';   // boot | remote | local
-var P = null;        // the signed-in player's data
-var uid = null, meRef = null, playersCol = null, tradesCol = null;
-var PLAYERS = [];    // [{id, d}] everyone, remote mode only
-var TIN = {}, TOUT = {};
-var busy = false;
 
-function blankPlayer(name) {
-  return { name: name, bb: START_BB, pulls: 0, lastFree: 0, raw: {}, slabs: [], done: {}, rev: 0, created: Date.now(),
-    bp: 0, gt: 0, ix: {}, sc: {}, qc: {},
-    st: { pr: {}, gr: 0, gb: 0, gm: 0, sl: 0, tr: 0 },
-    dd: { d: '', pulls: 0, games: 0, graded: 0, c: {} }, dl: { last: '', streak: 0 },
-    cd: { quiz: 0, react: 0, hilo: 0 }, ge: { d: '', n: 0 } };
+/* ================= Supabase connection ================= */
+// These two values are safe to publish. They only identify your project. Never put the secret key here.
+var SUPABASE_URL = 'https://nsbjczwgnwkngfhbgvad.supabase.co';
+var SUPABASE_KEY = 'sb_publishable_7wBFcWzQ5ZbIYd6MdHsgqg_Y7vzM8Do';
+var sb = null;
+
+var START_BB = 500, PRICE1 = 180, PRICE10 = 1500, FREE_MS = 10 * 60 * 1000, SELL_RATE = 0.5, FEE_RATE = 0.1, FEE_MIN = 20;
+var DAILY_BONUS = 100, DAILY_STEP = 20, DAILY_STREAK_MAX = 7, GAME_DAILY_CAP = 1500;
+var GAMES = {
+  quiz:  { name: "Who's That?",     cd: 5 * 60000, cap: 100, desc: 'Name 10 friends from their photo. 8 BB for each right answer, +20 for a perfect round.' },
+  react: { name: 'Reaction Rush',   cd: 4 * 60000, cap: 80,  desc: 'Tap the moment the pad turns green. Five rounds, and faster taps pay more.' },
+  hilo:  { name: 'Higher or Lower', cd: 4 * 60000, cap: 210, desc: 'Guess if the next card is worth more or less. Cash out any time, but a wrong guess busts your streak.' }
+};
+var DUEL_POWER = { common: 10, uncommon: 18, rare: 30, epic: 50, legendary: 80, mythic: 130, secret: 200 };
+var DUEL_FEE = 0.05, MARKET_FEE = 0.05;
+
+/* ================= State ================= */
+var ME = null;            // signed-in auth user
+var P = null;             // my game data (null until the profile is loaded)
+var busy = false;
+var PLAYERS = [];         // everyone: {id, name, bb, pulls, raw, slabs, wins, losses}
+var PBY = {};             // id -> player
+var SLABMAP = {};         // slab id -> {c, g}
+var QDEFS = [], RVAL = {};
+var CLAIMS = {};
+var MARKET = [], TRADES = [], DUELS = [], DUELS_DONE = [];
+
+function setBusy(b) { busy = b; updateButtons(); }
+function chicagoToday() { return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' }); }
+function nameOf(id) { return PBY[id] ? PBY[id].name : 'Someone'; }
+
+async function rpc(name, args) {
+  var r = await sb.rpc(name, args || {});
+  if (r.error) throw new Error(r.error.message || 'Something went wrong');
+  return r.data;
 }
-function nint(v, max) { v = Math.floor(+v || 0); return Math.max(0, Math.min(max || 1e12, v)); }
-function ones(o, valid) {
-  var r = {};
-  if (o && typeof o === 'object') Object.keys(o).slice(0, 300).forEach(function (k) { if (o[k] && (!valid || valid[k])) r[k] = 1; });
-  return r;
+async function must(q) {
+  var r = await q;
+  if (r.error) throw new Error(r.error.message || 'Something went wrong');
+  return r.data;
 }
-function ymd(t) { var d = new Date(t); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
-function today() { return ymd(Date.now()); }
-function rollDay(p) {
-  var t = today();
-  if (p.dd.d !== t) p.dd = { d: t, pulls: 0, games: 0, graded: 0, c: {} };
-  if (p.ge.d !== t) p.ge = { d: t, n: 0 };
-}
-function cleanSlab(s) {
-  if (!s || typeof s.id !== 'string' || s.id.length > 40 || !CHAR[s.c]) return null;
-  var g = Math.floor(+s.g);
-  if (!(g >= 1 && g <= 10)) return null;
-  return { id: s.id, c: s.c, g: g };
-}
-function cleanBundle(b) {
-  var o = { bb: 0, raw: {}, slabs: [] };
-  if (!b || typeof b !== 'object') return o;
-  o.bb = Math.max(0, Math.min(1e9, Math.floor(+b.bb || 0)));
-  if (b.raw && typeof b.raw === 'object') Object.keys(b.raw).forEach(function (k) { var n = Math.floor(+b.raw[k] || 0); if (CHAR[k] && n > 0 && n <= 100000) o.raw[k] = n; });
-  if (Array.isArray(b.slabs)) b.slabs.slice(0, 300).forEach(function (s) { var c = cleanSlab(s); if (c) o.slabs.push(c); });
-  return o;
-}
-function normalize(d) {
-  var p = blankPlayer(String((d && d.name) || 'Player').slice(0, 16));
-  if (!d || typeof d !== 'object') return p;
-  var inv = cleanBundle({ bb: d.bb, raw: d.raw, slabs: d.slabs });
-  p.bb = inv.bb; p.raw = inv.raw; p.slabs = inv.slabs;
-  p.pulls = Math.max(0, Math.floor(+d.pulls || 0));
-  p.lastFree = +d.lastFree || 0;
-  p.rev = Math.max(0, Math.floor(+d.rev || 0));
-  p.created = +d.created || Date.now();
-  p.bp = nint(d.bp, 1e6); p.gt = nint(d.gt, 1e6);
-  p.ix = ones(d.ix, CHAR); p.sc = ones(d.sc, TIER); p.qc = ones(d.qc);
-  if (d.st && typeof d.st === 'object') {
-    p.st.gr = nint(d.st.gr); p.st.gb = nint(d.st.gb, 10); p.st.gm = nint(d.st.gm); p.st.sl = nint(d.st.sl); p.st.tr = nint(d.st.tr);
-    if (d.st.pr && typeof d.st.pr === 'object') Object.keys(TIER).forEach(function (k) { p.st.pr[k] = nint(d.st.pr[k]); });
+async function fetchAll(make) {
+  var out = [], from = 0;
+  for (;;) {
+    var rows = await must(make().range(from, from + 999));
+    out = out.concat(rows);
+    if (rows.length < 1000) return out;
+    from += 1000;
   }
-  if (d.dd && typeof d.dd === 'object') p.dd = { d: String(d.dd.d || '').slice(0, 10), pulls: nint(d.dd.pulls), games: nint(d.dd.games), graded: nint(d.dd.graded), c: ones(d.dd.c) };
-  if (d.dl && typeof d.dl === 'object') p.dl = { last: String(d.dl.last || '').slice(0, 10), streak: nint(d.dl.streak, 9999) };
-  if (d.cd && typeof d.cd === 'object') ['quiz', 'react', 'hilo'].forEach(function (k) { p.cd[k] = +d.cd[k] || 0; });
-  if (d.ge && typeof d.ge === 'object') p.ge = { d: String(d.ge.d || '').slice(0, 10), n: nint(d.ge.n) };
-  if (d.done && typeof d.done === 'object') Object.keys(d.done).slice(0, 200).forEach(function (k) { p.done[k] = +d.done[k] || 1; });
-  return p;
 }
-function markDone(p, id) {
-  p.done[id] = Date.now();
-  var keys = Object.keys(p.done);
-  if (keys.length > 80) keys.sort(function (a, b) { return p.done[a] - p.done[b]; }).slice(0, keys.length - 80).forEach(function (k) { delete p.done[k]; });
+function errToast(e) { console.error(e); toast(String(e && e.message ? e.message : e).slice(0, 140)); }
+
+/* ================= Loading data ================= */
+async function loadMe() {
+  var u = ME.id;
+  var r = await Promise.all([
+    must(sb.from('profiles').select('*').eq('id', u).maybeSingle()),
+    must(sb.from('inventory').select('card_id,qty').eq('user_id', u)),
+    must(sb.from('slabs').select('id,card_id,grade,locked').eq('user_id', u)),
+    must(sb.from('claims').select('key').eq('user_id', u))
+  ]);
+  var p = r[0];
+  if (!p) { P = null; return false; }
+  var raw = {};
+  (r[1] || []).forEach(function (x) { if (CHAR[x.card_id] && x.qty > 0) raw[x.card_id] = x.qty; });
+  var slabs = (r[2] || []).filter(function (s) { return CHAR[s.card_id]; }).map(function (s) { return { id: s.id, c: s.card_id, g: s.grade, locked: !!s.locked }; });
+  CLAIMS = {};
+  (r[3] || []).forEach(function (x) { CLAIMS[x.key] = 1; });
+  P = {
+    name: p.username, bb: Number(p.bb), pulls: p.pulls, lastFree: new Date(p.last_free).getTime() || 0,
+    bp: p.bonus_packs, gt: p.grade_tickets, raw: raw, slabs: slabs,
+    dl: { last: p.daily_last || '', streak: p.daily_streak || 0 },
+    cd: p.game_cd || {}, ge: { d: p.game_day || '', n: p.game_earned || 0 },
+    stats: p.stats || {}, day: p.day_stats || {}, wins: p.duel_wins || 0, losses: p.duel_losses || 0
+  };
+  return true;
 }
-function addRaw(p, id, n) { p.raw[id] = (p.raw[id] || 0) + n; }
-function takeRaw(p, id, n) { p.raw[id] = (p.raw[id] || 0) - n; if (p.raw[id] <= 0) delete p.raw[id]; }
+async function loadStatic() {
+  var r = await Promise.all([must(sb.from('quests').select('*').order('sort')), must(sb.from('reward_values').select('*'))]);
+  QDEFS = r[0] || []; RVAL = {};
+  (r[1] || []).forEach(function (x) { RVAL[x.kind + ':' + x.rarity] = x; });
+}
+async function loadPlayers() {
+  var r = await Promise.all([
+    fetchAll(function () { return sb.from('profiles').select('id,username,bb,pulls,duel_wins,duel_losses').order('id'); }),
+    fetchAll(function () { return sb.from('inventory').select('user_id,card_id,qty').order('user_id'); }),
+    fetchAll(function () { return sb.from('slabs').select('id,user_id,card_id,grade,locked').order('id'); })
+  ]);
+  var by = {};
+  r[0].forEach(function (p) { by[p.id] = { id: p.id, name: p.username, bb: Number(p.bb), pulls: p.pulls, wins: p.duel_wins, losses: p.duel_losses, raw: {}, slabs: [] }; });
+  r[1].forEach(function (x) { if (by[x.user_id] && CHAR[x.card_id] && x.qty > 0) by[x.user_id].raw[x.card_id] = x.qty; });
+  SLABMAP = {};
+  r[2].forEach(function (s) {
+    if (!CHAR[s.card_id]) return;
+    SLABMAP[s.id] = { c: s.card_id, g: s.grade };
+    if (by[s.user_id]) by[s.user_id].slabs.push({ id: s.id, c: s.card_id, g: s.grade, locked: !!s.locked });
+  });
+  PBY = by; PLAYERS = Object.keys(by).map(function (k) { return by[k]; });
+}
+async function loadLists() {
+  var u = ME.id;
+  var r = await Promise.all([
+    must(sb.from('market_listings').select('*').eq('status', 'active').order('created_at', { ascending: false }).limit(200)),
+    must(sb.from('trades').select('*').order('created_at', { ascending: false }).limit(60)),
+    must(sb.from('duels').select('*').eq('status', 'open').order('created_at', { ascending: false }).limit(60)),
+    must(sb.from('duels').select('*').eq('status', 'finished').or('challenger.eq.' + u + ',accepted_by.eq.' + u).order('closed_at', { ascending: false }).limit(10))
+  ]);
+  MARKET = r[0] || []; TRADES = r[1] || []; DUELS = r[2] || []; DUELS_DONE = r[3] || [];
+}
+var loading = false;
+async function refreshAll(quiet) {
+  if (!ME || loading) return;
+  loading = true;
+  try {
+    var ok = await loadMe();
+    if (!ok) { showUsername(); return; }
+    $('#acct').hidden = true;
+    await Promise.all([loadPlayers(), loadLists()]);
+    renderAll();
+  } catch (e) { if (!quiet) errToast(e); else console.error(e); }
+  finally { loading = false; }
+}
+
+/* ================= Helpers about my stuff ================= */
 function owns(id) { return (P.raw[id] > 0) || P.slabs.some(function (s) { return s.c === id; }); }
 function worth(p) {
   var t = p.bb;
-  Object.keys(p.raw).forEach(function (id) { t += p.raw[id] * valueOf(CHAR[id]); });
+  Object.keys(p.raw).forEach(function (id) { t += valueOf(CHAR[id]) * p.raw[id]; });
   p.slabs.forEach(function (s) { t += valueOf(CHAR[s.c], s.g); });
   return t;
 }
 function foundCount(p) { return ROSTER.filter(function (c) { return p.raw[c.id] > 0 || p.slabs.some(function (s) { return s.c === c.id; }); }).length; }
+function rollDay() {} // the server keeps the daily counters
+function activeTiers() { return RARITIES.filter(function (t) { return ROSTER.some(function (c) { return c.rarity === t.key; }); }); }
 
-/* Bundles: what changes hands in a trade */
-function hasBundle(p, b) {
-  if (b.bb > p.bb) return false;
-  var ids = Object.keys(b.raw);
-  for (var i = 0; i < ids.length; i++) if ((p.raw[ids[i]] || 0) < b.raw[ids[i]]) return false;
-  for (var j = 0; j < b.slabs.length; j++) if (!p.slabs.some(function (x) { return x.id === b.slabs[j].id; })) return false;
-  return true;
-}
-function removeBundle(p, b) {
-  p.bb -= b.bb;
-  Object.keys(b.raw).forEach(function (id) { takeRaw(p, id, b.raw[id]); });
-  p.slabs = p.slabs.filter(function (x) { return !b.slabs.some(function (s) { return s.id === x.id; }); });
-}
-function addBundle(p, b) {
-  p.bb += b.bb;
-  Object.keys(b.raw).forEach(function (id) { addRaw(p, id, b.raw[id]); });
-  b.slabs.forEach(function (s) { if (!p.slabs.some(function (x) { return x.id === s.id; })) p.slabs.push({ id: s.id, c: s.c, g: s.g }); });
-}
-function bundleValue(b) {
-  var t = b.bb;
-  Object.keys(b.raw).forEach(function (id) { t += b.raw[id] * valueOf(CHAR[id]); });
-  b.slabs.forEach(function (s) { t += valueOf(CHAR[s.c], s.g); });
-  return t;
-}
-function bundleText(b) {
-  var parts = [];
-  if (b.bb) parts.push(fmt(b.bb) + ' BB');
-  Object.keys(b.raw).forEach(function (id) { parts.push(b.raw[id] + '× ' + CHAR[id].name); });
-  b.slabs.forEach(function (s) { parts.push('PSA ' + s.g + ' ' + CHAR[s.c].name); });
-  return parts.length ? parts.join(', ') : 'nothing';
-}
-function bundleEmpty(b) { return !b.bb && !Object.keys(b.raw).length && !b.slabs.length; }
-
-/* ================= Saving and booting ================= */
-var chain = Promise.resolve();
-function save() {
-  P.rev = (P.rev || 0) + 1;
-  var snap = JSON.parse(JSON.stringify(P));
-  if (mode === 'local') { try { localStorage.setItem(KEY, JSON.stringify(snap)); } catch (e) {} return Promise.resolve(); }
-  if (mode === 'remote') {
-    chain = chain.then(function () { return meRef.set(snap); }).catch(function (e) { console.error(e); toast('Could not save. Check your connection.'); });
-    return chain;
-  }
-  return Promise.resolve();
-}
-function setBanner(text) { var b = $('#banner'); b.textContent = text || ''; b.hidden = !text; }
-
-function goLocal() {
-  mode = 'local';
-  var d = null;
-  try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
-  if (d) { P = normalize(d); }
-  else {
-    P = blankPlayer('You');
-    try {
-      var old = JSON.parse(localStorage.getItem(OLD_KEY) || 'null');
-      if (old && old.owned) { Object.keys(old.owned).forEach(function (k) { if (CHAR[k] && old.owned[k] > 0) P.raw[k] = old.owned[k]; }); P.pulls = +old.pulls || 0; }
-    } catch (e) {}
-  }
-  setBanner('Offline mode: your cards save on this device only, and trading is off.');
-  renderAll();
-}
-
-function startRemote() {
-  var timer = setTimeout(function () { if (!P) setBanner('Still trying to reach your account...'); }, 10000);
-  meRef.onSnapshot(function (snap) {
-    if (snap.metadata && snap.metadata.hasPendingWrites) return;
-    if (!snap.exists) {
-      if (snap.metadata && snap.metadata.fromCache) return;
-      clearTimeout(timer); setBanner('');
-      if (!P) showAccount();
-      return;
-    }
-    clearTimeout(timer); setBanner('');
-    var d = snap.data();
-    if (!P || (d.rev || 0) > P.rev) { P = normalize(d); $('#acct').hidden = true; renderAll(); if (!startRemote.shared) { startRemote.shared = true; startShared(); } }
-  }, function (e) { console.error(e); setBanner('Cannot reach the shared data right now. Your progress is not being saved.'); });
-}
-function startShared() {
-  playersCol.onSnapshot(function (qs) {
-    PLAYERS = qs.docs.map(function (d) { return { id: d.id, d: normalize(d.data()) }; });
-    renderPlayers(); renderBuilder(true); renderTradeLists();
-  }, function (e) { console.error(e); });
-  tradesCol.where('to', '==', uid).onSnapshot(function (qs) {
-    TIN = {}; qs.docs.forEach(function (d) { TIN[d.id] = d.data(); });
-    renderTradeLists(); renderBuilder(true);
-  }, function (e) { console.error(e); });
-  tradesCol.where('from', '==', uid).onSnapshot(function (qs) {
-    TOUT = {}; qs.docs.forEach(function (d) { TOUT[d.id] = d.data(); });
-    renderTradeLists(); settleOutgoing();
-  }, function (e) { console.error(e); });
-}
-
-async function boot() {
-  if (!(window.claude && window.claude.use)) { goLocal(); return; }
-  setBanner('Connecting to your account...');
-  var tm = setTimeout(function () { if (mode === 'boot') goLocal(); }, 10000);
-  var dbNs = null, userNs = null;
+/* ================= Login ================= */
+function authMsg(text, err) { var m = $('#authMsg'); m.textContent = text || ''; m.className = 'msg' + (err ? ' err' : ''); }
+async function doAuth(kind) {
+  var email = $('#authEmail').value.trim(), pass = $('#authPass').value;
+  if (!email || !pass) { authMsg('Enter your email and password.', true); return; }
+  if (kind === 'up' && pass.length < 6) { authMsg('Use a password with at least 6 characters.', true); return; }
+  $('#authLogin').disabled = $('#authSignup').disabled = true;
+  authMsg(kind === 'up' ? 'Making your account...' : 'Logging in...');
   try {
-    var r = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
-    dbNs = r[0]; userNs = r[1];
-  } catch (e) {}
-  if (mode !== 'boot') return;
-  clearTimeout(tm);
-  var id = null;
-  try { id = userNs ? await userNs.id() : null; } catch (e) {}
-  if (!dbNs || !id) { goLocal(); return; }
-  uid = id; mode = 'remote';
-  playersCol = dbNs.collection('players');
-  tradesCol = dbNs.collection('trades');
-  meRef = playersCol.doc(uid);
-  renderAll();
-  startRemote();
+    var r = kind === 'up' ? await sb.auth.signUp({ email: email, password: pass }) : await sb.auth.signInWithPassword({ email: email, password: pass });
+    if (r.error) { authMsg(r.error.message, true); return; }
+    if (kind === 'up' && !r.data.session) { authMsg('Check your email for a confirmation link, then come back and log in.'); return; }
+    if (r.data.session) await onSession(r.data.session);
+  } catch (e) { authMsg(String(e.message || e), true); }
+  finally { $('#authLogin').disabled = $('#authSignup').disabled = false; }
 }
-
-function showAccount() {
-  $('#acct').hidden = false;
-  $('#acctName').focus();
-}
-async function createAccount() {
-  var name = $('#acctName').value.trim().replace(/\s+/g, ' ');
-  var msg = $('#acctMsg');
+function showUsername() { $('#acct').hidden = false; $('#acctName').focus(); }
+async function createProfile() {
+  var name = $('#acctName').value.trim().replace(/\s+/g, ' '), msg = $('#acctMsg');
   msg.className = 'msg';
   if (name.length < 2 || name.length > 16) { msg.textContent = 'Use 2 to 16 characters.'; msg.className = 'msg err'; return; }
   $('#acctGo').disabled = true;
-  try {
-    var qs = await playersCol.get();
-    var taken = qs.docs.some(function (d) { return String((d.data() || {}).name || '').toLowerCase() === name.toLowerCase(); });
-    if (taken) { msg.textContent = 'That name is taken. Try another.'; msg.className = 'msg err'; return; }
-    P = blankPlayer(name);
-    await save();
-    $('#acct').hidden = true;
-    renderAll();
-    if (!startRemote.shared) { startRemote.shared = true; startShared(); }
-  } catch (e) {
-    console.error(e); P = null;
-    msg.textContent = 'Could not create the account. Ask the owner to give you Contributor access.'; msg.className = 'msg err';
-  } finally { $('#acctGo').disabled = false; }
+  try { await rpc('create_profile', { p_username: name }); $('#acct').hidden = true; await refreshAll(); }
+  catch (e) { msg.textContent = String(e.message || e); msg.className = 'msg err'; }
+  finally { $('#acctGo').disabled = false; }
+}
+async function onSession(session) {
+  if (!session) {
+    ME = null; P = null; $('#auth').hidden = false; $('#signOut').hidden = true; renderHud(); return;
+  }
+  if (ME && ME.id === session.user.id) return;
+  ME = session.user; $('#auth').hidden = true; $('#signOut').hidden = false;
+  try { await loadStatic(); } catch (e) { errToast(e); }
+  await refreshAll();
 }
 
-/* ================= Rolling ================= */
-function activeTiers() { return RARITIES.filter(function (t) { return ROSTER.some(function (c) { return c.rarity === t.key; }); }); }
-function roll() {
-  var tiers = activeTiers();
-  var total = tiers.reduce(function (s, t) { return s + t.weight; }, 0);
-  var x = Math.random() * total, tier = tiers[tiers.length - 1];
-  for (var i = 0; i < tiers.length; i++) { x -= tiers[i].weight; if (x < 0) { tier = tiers[i]; break; } }
-  var pool = ROSTER.filter(function (c) { return c.rarity === tier.key; });
-  return { char: pool[Math.floor(Math.random() * pool.length)], isNew: false };
-}
-function rollGrade() {
-  var x = Math.random() * 100;
-  for (var g = 1; g <= 10; g++) { x -= GRADES[g].w; if (x < 0) return g; }
-  return 6;
-}
+/* ================= Rolling (the server rolls, this just reads results) ================= */
+function mmssLeft() { return Math.max(0, FREE_MS - (Date.now() - P.lastFree)); }
 
+/* ================= Card building ================= */
 /* ================= Card building ================= */
 function portrait(char, locked) {
   var d = el('div', 'portrait');
@@ -928,13 +908,16 @@ function buildSlab(slab, spin) {
   return s;
 }
 
+
+
 /* ================= Rendering ================= */
-var TABS = ['summon', 'collection', 'earn', 'quests', 'trade', 'players', 'odds'];
+var TABS = ['summon', 'collection', 'earn', 'quests', 'market', 'trade', 'duels', 'players', 'odds'];
 function showTab() {
   var h = (location.hash || '#summon').slice(1);
   if (TABS.indexOf(h) < 0) h = 'summon';
   document.querySelectorAll('[data-view]').forEach(function (s) { s.hidden = s.getAttribute('data-view') !== h; });
   document.querySelectorAll('.tab').forEach(function (a) { if (a.getAttribute('data-tab') === h) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  if (P) refreshAll(true);
 }
 function renderHud() {
   $('#statTotal').textContent = ROSTER.length;
@@ -950,8 +933,7 @@ function updateButtons() {
   $('#pull10').textContent = 'Pull ×10 · ' + fmt(PRICE10) + ' BB';
   $('#pull1').disabled = !ok || P.bb < PRICE1;
   $('#pull10').disabled = !ok || P.bb < PRICE10;
-  var left = P ? Math.max(0, FREE_MS - (Date.now() - P.lastFree)) : FREE_MS;
-  var fb = $('#freeBtn');
+  var left = P ? mmssLeft() : FREE_MS, fb = $('#freeBtn');
   fb.disabled = !ok || left > 0;
   fb.textContent = !P ? 'Free ×10' : (left > 0 ? 'Free ×10 in ' + mmss(left) : 'Claim free ×10');
   var bp = P ? P.bp : 0, bb = $('#bonusBtn');
@@ -980,17 +962,17 @@ function renderDex() {
   ROSTER.slice().sort(byRarityDesc).forEach(function (c) {
     var n = P.raw[c.id] || 0;
     var sl = P.slabs.filter(function (s) { return s.c === c.id; }).length;
-    var got = n > 0 || sl > 0, kn = got || !!P.ix[c.id];
+    var got = n > 0 || sl > 0, kn = got || !!CLAIMS['ix:' + c.id];
     var item = el('article', 'dex-card ' + (got ? 'got r-' + c.rarity : (kn ? 'seen r-' + c.rarity : 'locked')));
     item.append(portrait(c, !kn), buildMeta(c, !kn));
     var badges = el('div', 'badges');
     if (n) badges.append(el('span', 'badge', '×' + n));
     if (sl) badges.append(el('span', 'badge', 'PSA ×' + sl));
-    if (P.ix[c.id]) badges.append(el('span', 'badge ok', '✓ Indexed'));
+    if (CLAIMS['ix:' + c.id]) badges.append(el('span', 'badge ok', '✓ Indexed'));
     if (badges.children.length) item.append(badges);
-    if (got && !P.ix[c.id]) {
+    if (got && !CLAIMS['ix:' + c.id]) {
       var ia = el('div', 'acts');
-      var ib = el('button', 'mini claim', 'Index reward · +' + fmt(INDEX_REWARD[c.rarity]) + ' BB');
+      var ib = el('button', 'mini claim', 'Index reward · +' + fmt(RVAL['index:' + c.rarity] ? RVAL['index:' + c.rarity].bb : 0) + ' BB');
       ib.type = 'button'; ib.dataset.act = 'index'; ib.dataset.id = c.id; ia.append(ib); item.append(ia);
     }
     if (n > 0) {
@@ -1010,11 +992,11 @@ function renderDex() {
   slabs.forEach(function (s) {
     var item = el('div', 'slab-item');
     var row = el('div', 'slab-meta');
-    row.append(el('span', 'val', fmt(valueOf(CHAR[s.c], s.g)) + ' BB'));
+    row.append(el('span', 'val', fmt(valueOf(CHAR[s.c], s.g)) + ' BB' + (s.locked ? ' · listed' : '')));
     var b = el('button', 'mini', 'Sell · ' + fmt(sellPrice(CHAR[s.c], s.g)));
-    b.type = 'button'; b.dataset.act = 'sellslab'; b.dataset.id = s.id; b.style.flex = 'none'; b.style.padding = '0 12px';
+    b.type = 'button'; b.dataset.act = 'sellslab'; b.dataset.id = s.id; b.disabled = s.locked; b.style.flex = 'none'; b.style.padding = '0 12px';
     row.append(b);
-    item.append(buildSlab(s), row); host.append(item);
+    item.append(buildSlab({ id: s.id, c: s.c, g: s.g }), row); host.append(item);
   });
   var extra = 0, payout = 0;
   Object.keys(P.raw).forEach(function (id) { if (P.raw[id] > 1) { extra += P.raw[id] - 1; payout += (P.raw[id] - 1) * sellPrice(CHAR[id]); } });
@@ -1023,21 +1005,21 @@ function renderDex() {
 }
 function renderPlayers() {
   var body = $('#playersBody'); body.replaceChildren();
-  var list = mode === 'remote' ? PLAYERS.slice() : (P ? [{ id: 'me', d: P }] : []);
-  list.sort(function (a, b) { return worth(b.d) - worth(a.d); });
+  var list = PLAYERS.slice().sort(function (a, b) { return worth(b) - worth(a); });
   list.forEach(function (p, i) {
     var tr = el('tr');
-    var name = el('td', '', p.d.name);
-    if (p.id === uid || p.id === 'me') name.append(el('span', 'me', 'YOU'));
+    var name = el('td', '', p.name);
+    if (ME && p.id === ME.id) name.append(el('span', 'me', 'YOU'));
     var act = el('td');
-    if (mode === 'remote' && p.id !== uid) {
-      var b = el('button', 'mini', 'Trade'); b.type = 'button'; b.dataset.act = 'tradewith'; b.dataset.id = p.id; b.style.flex = 'none'; b.style.padding = '0 14px';
-      act.append(b);
+    if (ME && p.id !== ME.id) {
+      [['Trade', 'tradewith'], ['Duel', 'duelwith']].forEach(function (x) {
+        var b = el('button', 'mini', x[0]); b.type = 'button'; b.dataset.act = x[1]; b.dataset.id = p.id; b.style.flex = 'none'; b.style.padding = '0 14px'; b.style.marginRight = '6px';
+        act.append(b);
+      });
     }
-    tr.append(el('td', '', String(i + 1)), name, el('td', '', foundCount(p.d) + ' / ' + ROSTER.length), el('td', '', fmt(worth(p.d)) + ' BB'), act);
+    tr.append(el('td', '', String(i + 1)), name, el('td', '', foundCount(p) + ' / ' + ROSTER.length), el('td', '', p.wins + 'W ' + p.losses + 'L'), el('td', '', fmt(worth(p)) + ' BB'), act);
     body.append(tr);
   });
-  $('#playersNote').textContent = mode === 'remote' ? 'Net worth is BB plus the value of every card and slab.' : 'Sign in on the shared page to see everyone else.';
 }
 function renderOdds() {
   $('#priceLine').textContent = 'Pull ×1 costs ' + fmt(PRICE1) + ' BB. Pull ×10 costs ' + fmt(PRICE10) + ' BB. A free ×10 pack unlocks every ' + (FREE_MS / 60000) + ' minutes. Selling pays ' + Math.round(SELL_RATE * 100) + '% of a card\'s value. Grading costs ' + Math.round(FEE_RATE * 100) + '% of the card\'s base value (at least ' + FEE_MIN + ' BB).';
@@ -1058,90 +1040,371 @@ function renderOdds() {
   }
 }
 function renderAll() {
-  if (P) rollDay(P);
-  renderHud(); renderDex(); renderSets(); renderEarn(); renderQuests(); renderPlayers(); renderBuilder(false); renderTradeLists(); updateButtons();
+  renderHud(); renderDex(); renderSets(); renderEarn(); renderQuests(); renderMarket(); renderPlayers(); renderBuilder(true); renderTradeLists(); renderDuels(); updateButtons();
   if (!$('#tray').children.length) renderIdleTray();
 }
 
 /* ================= Pulling, grading, selling ================= */
-function setBusy(b) { busy = b; updateButtons(); }
 async function doPull(n, kind) { // kind: 'free' | 'paid' | 'bonus'
   if (busy || !P) return;
-  var cost = 0;
-  if (kind === 'free') { if (Date.now() - P.lastFree < FREE_MS) return; }
-  else if (kind === 'bonus') { if (!(P.bp > 0)) return; }
-  else cost = n === 1 ? PRICE1 : PRICE10;
-  if (P.bb < cost) { toast('Not enough BB.'); return; }
   setBusy(true);
-  rollDay(P);
-  P.bb -= cost;
-  if (kind === 'free') P.lastFree = Date.now();
-  if (kind === 'bonus') P.bp -= 1;
-  var results = [];
-  for (var i = 0; i < n; i++) {
-    var r = roll(); r.isNew = !owns(r.char.id);
-    addRaw(P, r.char.id, 1); results.push(r);
-    P.st.pr[r.char.rarity] = (P.st.pr[r.char.rarity] || 0) + 1;
-  }
-  P.pulls += n; P.dd.pulls += n;
-  await save();
-  renderHud();
-  for (var j = 0; j < results.length; j++) {
-    var rc = results[j].char;
-    if (rc.rarity === 'secret') await playSecret(rc, results[j].isNew);
-    else if (rc.rarity === 'mythic') await playMythic(rc);
-  }
-  renderTray(results); renderAll(); setBusy(false);
+  try {
+    var res = kind === 'free' ? await rpc('claim_free_pack') : kind === 'bonus' ? await rpc('open_bonus_pack') : await rpc('buy_pack', { p_count: n });
+    var had = {};
+    Object.keys(P.raw).forEach(function (k) { had[k] = true; });
+    P.slabs.forEach(function (s) { had[s.c] = true; });
+    var results = (res.cards || []).filter(function (id) { return CHAR[id]; }).map(function (id) {
+      var r = { char: CHAR[id], isNew: !had[id] }; had[id] = true; return r;
+    });
+    await loadMe(); renderHud();
+    for (var j = 0; j < results.length; j++) {
+      var rc = results[j].char;
+      if (rc.rarity === 'secret') await playSecret(rc, results[j].isNew);
+      else if (rc.rarity === 'mythic') await playMythic(rc);
+    }
+    renderTray(results); await refreshAll(true);
+  } catch (e) { errToast(e); await refreshAll(true); }
+  setBusy(false);
 }
 async function doGrade(id) {
   if (busy || !P || !(P.raw[id] > 0)) return;
-  var c = CHAR[id], ticket = P.gt > 0, fee = ticket ? 0 : gradeFee(c);
-  if (!ticket && P.bb < fee) { toast('Grading costs ' + fmt(fee) + ' BB.'); return; }
   setBusy(true);
-  rollDay(P);
-  if (ticket) P.gt -= 1; else P.bb -= fee;
-  takeRaw(P, id, 1);
-  var slab = { id: newId('s'), c: id, g: rollGrade() };
-  P.slabs.push(slab);
-  P.st.gr++; P.st.gb = Math.max(P.st.gb, slab.g); P.dd.graded++;
-  await save(); renderHud();
-  await playGrade(slab);
-  renderAll(); setBusy(false);
+  try {
+    var r = await rpc('grade_card', { p_card: id });
+    await loadMe(); renderHud();
+    await playGrade({ id: r.slab_id, c: r.card_id, g: r.grade });
+    await refreshAll(true);
+  } catch (e) { errToast(e); await refreshAll(true); }
+  setBusy(false);
 }
-function sellRaw(id) {
-  if (busy || !P || !(P.raw[id] > 0)) return;
-  var c = CHAR[id], p = sellPrice(c);
-  takeRaw(P, id, 1); P.bb += p; P.st.sl++; save(); renderAll();
-  toast('Sold ' + c.name + ' for ' + fmt(p) + ' BB');
+async function sellRaw(id) {
+  if (busy || !(P.raw[id] > 0)) return;
+  setBusy(true);
+  try { var p = await rpc('sell_card', { p_card: id, p_qty: 1 }); toast('Sold for ' + fmt(p) + ' BB'); await refreshAll(true); }
+  catch (e) { errToast(e); } setBusy(false);
 }
-function sellSlab(sid) {
+async function sellSlab(sid) {
+  if (busy) return;
+  setBusy(true);
+  try { var p = await rpc('sell_slab', { p_slab: sid }); toast('Sold for ' + fmt(p) + ' BB'); await refreshAll(true); }
+  catch (e) { errToast(e); } setBusy(false);
+}
+async function sellDupes() {
+  if (busy) return;
+  setBusy(true);
+  try {
+    var total = 0, ids = Object.keys(P.raw).filter(function (id) { return P.raw[id] > 1; });
+    for (var i = 0; i < ids.length; i++) total += Number(await rpc('sell_card', { p_card: ids[i], p_qty: P.raw[ids[i]] - 1 }));
+    toast('Sold duplicates for ' + fmt(total) + ' BB');
+    $('#dupeConfirm').hidden = true; $('#dupeBtn').hidden = false;
+    await refreshAll(true);
+  } catch (e) { errToast(e); await refreshAll(true); }
+  setBusy(false);
+}
+
+/* ================= Rewards, quests and games ================= */
+function rewardText(r) {
+  var a = [], bb = r.bb || 0, bp = r.packs != null ? r.packs : (r.bp || 0), gt = r.tickets != null ? r.tickets : (r.gt || 0);
+  if (bb) a.push('+' + fmt(bb) + ' BB');
+  if (bp) a.push('+' + bp + ' bonus ×10 pack' + (bp > 1 ? 's' : ''));
+  if (gt) a.push('+' + gt + ' free grade' + (gt > 1 ? 's' : ''));
+  return a.join(', ');
+}
+function progressBar(v, max) { var b = el('div', 'bar'), i = el('i'); i.style.width = Math.min(100, max ? v / max * 100 : 0) + '%'; b.append(i); return b; }
+function known(id) { return P.raw[id] > 0 || P.slabs.some(function (s) { return s.c === id; }) || !!CLAIMS['ix:' + id]; }
+function setProgress(key) {
+  var cs = ROSTER.filter(function (c) { return c.rarity === key; });
+  return { have: cs.filter(function (c) { return known(c.id); }).length, total: cs.length };
+}
+async function claimThing(fn, args, label) {
   if (busy || !P) return;
-  var i = P.slabs.findIndex(function (s) { return s.id === sid; });
-  if (i < 0) return;
-  var s = P.slabs[i], c = CHAR[s.c], p = sellPrice(c, s.g);
-  P.slabs.splice(i, 1); P.bb += p; P.st.sl++; save(); renderAll();
-  toast('Sold PSA ' + s.g + ' ' + c.name + ' for ' + fmt(p) + ' BB');
+  setBusy(true);
+  try { var r = await rpc(fn, args); toast(label + ': ' + rewardText(r || {})); await refreshAll(true); }
+  catch (e) { errToast(e); await refreshAll(true); }
+  setBusy(false);
 }
-function sellDupes() {
-  var total = 0, n = 0;
-  Object.keys(P.raw).slice().forEach(function (id) {
-    var extra = P.raw[id] - 1;
-    if (extra > 0) { total += extra * sellPrice(CHAR[id]); n += extra; P.raw[id] = 1; }
+function renderSets() {
+  var host = $('#sets'); host.replaceChildren();
+  if (!P) return;
+  RARITIES.slice().reverse().forEach(function (t) {
+    var pr = setProgress(t.key); if (!pr.total) return;
+    var rv = RVAL['set:' + t.key] || {};
+    var done = pr.have >= pr.total, claimed = !!CLAIMS['set:' + t.key];
+    var row = el('div', 'quest r-' + t.key + (claimed ? ' claimed' : (done ? ' ready' : '')));
+    var info = el('div', 'q-info'); info.append(el('b', '', t.label + ' set'), el('span', 'sub', rewardText(rv)));
+    var prog = el('div', 'q-prog'); prog.append(progressBar(pr.have, pr.total), el('span', 'q-n', pr.have + ' / ' + pr.total + ' found'));
+    var b = el('button', 'mini' + (done && !claimed ? ' claim' : ''), claimed ? 'Claimed' : 'Claim');
+    b.type = 'button'; b.disabled = !done || claimed; b.dataset.act = 'set'; b.dataset.id = t.key;
+    row.append(info, prog, b); host.append(row);
   });
-  if (n) { P.bb += total; P.st.sl += n; save(); toast('Sold ' + n + ' duplicates for ' + fmt(total) + ' BB'); }
-  $('#dupeConfirm').hidden = true; $('#dupeBtn').hidden = false;
-  renderAll();
+}
+function dailyAmount(streak) { return DAILY_BONUS + DAILY_STEP * (Math.min(streak, DAILY_STREAK_MAX) - 1); }
+function dailyState() {
+  var t = chicagoToday(), y = new Date(Date.now() - 864e5).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
+  var claimed = P.dl.last === t;
+  return { claimed: claimed, streak: claimed ? P.dl.streak : (P.dl.last === y ? P.dl.streak + 1 : 1) };
+}
+function renderEarn() {
+  if (!P) return;
+  var host = $('#games');
+  if (!host.children.length) {
+    Object.keys(GAMES).forEach(function (k) {
+      var g = GAMES[k], card = el('div', 'game');
+      card.append(el('h4', '', g.name), el('p', 'sub', g.desc), el('p', 'val', 'Pays up to ' + g.cap + ' BB · ' + (g.cd / 60000) + ' min cooldown'));
+      var b = el('button', 'btn small primary', 'Play'); b.type = 'button'; b.id = 'gbtn-' + k; b.dataset.game = k;
+      card.append(b); host.append(card);
+    });
+  }
+  updateEarn();
+}
+function earnedToday() { return P.ge.d === chicagoToday() ? P.ge.n : 0; }
+function updateEarn() {
+  if (!P) return;
+  var d = dailyState(), db = $('#dailyBtn');
+  db.disabled = busy || d.claimed;
+  db.textContent = d.claimed ? 'Claimed today' : 'Claim +' + fmt(dailyAmount(d.streak)) + ' BB';
+  $('#dailyInfo').textContent = 'Come back every day to build a streak. Day 1 pays ' + DAILY_BONUS + ' BB, and each extra day adds ' + DAILY_STEP + ' BB up to day ' + DAILY_STREAK_MAX + '. Your streak: ' + (d.claimed ? d.streak : d.streak - 1) + ' day' + ((d.claimed ? d.streak : d.streak - 1) === 1 ? '' : 's') + '.';
+  $('#gameCap').textContent = 'Earned from games today: ' + fmt(earnedToday()) + ' / ' + fmt(GAME_DAILY_CAP) + ' BB';
+  Object.keys(GAMES).forEach(function (k) {
+    var b = $('#gbtn-' + k); if (!b) return;
+    var last = P.cd[k] ? new Date(P.cd[k]).getTime() : 0;
+    var left = Math.max(0, last + GAMES[k].cd - Date.now()), capped = earnedToday() >= GAME_DAILY_CAP;
+    b.disabled = busy || left > 0 || capped;
+    b.textContent = left > 0 ? 'Ready in ' + mmss(left) : (capped ? 'Daily cap reached' : 'Play');
+  });
+}
+function statValue(stat) {
+  if (stat === 'pulls') return P.pulls;
+  if (stat.indexOf('pr:') === 0) return (P.stats.pr && P.stats.pr[stat.slice(3)]) || 0;
+  if (stat.indexOf('d:') === 0) return P.day.d === chicagoToday() ? (P.day[stat.slice(2)] || 0) : 0;
+  return P.stats[stat] || 0;
+}
+function questRow(q, val, claimed) {
+  var done = val >= q.need;
+  var row = el('div', 'quest' + (claimed ? ' claimed' : (done ? ' ready' : '')));
+  var info = el('div', 'q-info'); info.append(el('b', '', q.label), el('span', 'sub', rewardText(q)));
+  var shown = Math.min(val, q.need);
+  var prog = el('div', 'q-prog'); prog.append(progressBar(shown, q.need), el('span', 'q-n', fmt(shown) + ' / ' + fmt(q.need)));
+  var b = el('button', 'mini' + (done && !claimed ? ' claim' : ''), claimed ? 'Claimed' : 'Claim');
+  b.type = 'button'; b.disabled = !done || claimed; b.dataset.act = 'quest'; b.dataset.id = q.id;
+  row.append(info, prog, b);
+  return row;
+}
+function renderQuests() {
+  var dh = $('#questDaily'), ah = $('#questAll'); dh.replaceChildren(); ah.replaceChildren();
+  if (!P) return;
+  QDEFS.forEach(function (q) {
+    var key = q.daily ? 'dq:' + chicagoToday() + ':' + q.id : 'q:' + q.id;
+    (q.daily ? dh : ah).append(questRow(q, statValue(q.stat), !!CLAIMS[key]));
+  });
+}
+async function startGame(k) {
+  if (busy || !P) return;
+  setBusy(true);
+  var run;
+  try { run = await rpc('start_game', { p_game: k }); }
+  catch (e) { errToast(e); await refreshAll(true); setBusy(false); return; }
+  var gm = $('#gm'), body = $('#gmBody'), closed = false, finished = false;
+  $('#gmTitle').textContent = GAMES[k].name; body.replaceChildren(); gm.hidden = false;
+  function close() { if (closed) return; closed = true; gm.hidden = true; setBusy(false); refreshAll(true); }
+  $('#gmClose').onclick = close;
+  async function done(payout, text) {
+    if (closed || finished) return; finished = true;
+    body.replaceChildren(el('p', 'sub', 'Paying out...'));
+    try {
+      var r = await rpc('finish_game', { p_run: run, p_payout: Math.max(0, Math.floor(payout)) });
+      await loadMe(); renderHud();
+      body.replaceChildren(el('p', 'gm-big', '+' + fmt(r.paid) + ' BB'), el('p', 'sub', text + (r.paid < payout ? ' The daily cap or play-time check trimmed this payout.' : '')));
+    } catch (e) { body.replaceChildren(el('p', 'sub', String(e.message || e))); }
+    var b = el('button', 'btn primary', 'Done'); b.type = 'button'; b.addEventListener('click', close); body.append(b); b.focus();
+  }
+  var runner = { quiz: gameQuiz, react: gameReact, hilo: gameHilo }[k];
+  runner(body, done, function () { return closed; });
+}
+
+function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function gameQuiz(body, done, isClosed) {
+  var pool = ROSTER.filter(function (c) { return c.img; });
+  var qs = shuffle(pool.slice()).slice(0, 10), i = 0, right = 0;
+  function ask() {
+    if (isClosed()) return;
+    body.replaceChildren();
+    var c = qs[i], ph = el('div', 'gm-photo'), im = document.createElement('img');
+    im.src = c.img; im.alt = 'Who is this?'; im.style.objectPosition = c.pos || '50% 30%'; ph.append(im);
+    body.append(el('p', 'sub', 'Question ' + (i + 1) + ' of 10 · who is this?'), ph);
+    var opts = shuffle([c].concat(shuffle(pool.filter(function (x) { return x.id !== c.id; })).slice(0, 3)));
+    var grid = el('div', 'gm-opts');
+    opts.forEach(function (o) {
+      var b = el('button', 'btn small', o.name); b.type = 'button';
+      b.addEventListener('click', function () {
+        grid.querySelectorAll('button').forEach(function (x) { x.disabled = true; });
+        if (o.id === c.id) { right++; b.classList.add('ok'); }
+        else { b.classList.add('no'); grid.querySelectorAll('button').forEach(function (x) { if (x.textContent === c.name) x.classList.add('ok'); }); }
+        setTimeout(function () {
+          i++;
+          if (i >= qs.length) done(right * 8 + (right === 10 ? 20 : 0), right + ' of 10 right.'); else ask();
+        }, 900);
+      });
+      grid.append(b);
+    });
+    body.append(grid);
+  }
+  ask();
+}
+function gameReact(body, done, isClosed) {
+  var round = 0, total = 0, state = 'rest', t0 = 0, timer = 0, log = [];
+  var info = el('p', 'sub', 'Round 1 of 5'), pad = el('button', 'react-pad'); pad.type = 'button';
+  body.append(info, pad);
+  function pay(ms) { return ms < 220 ? 16 : ms < 300 ? 12 : ms < 400 ? 8 : ms < 600 ? 4 : 2; }
+  function next() {
+    if (isClosed()) return;
+    if (round >= 5) {
+      var avg = log.length ? Math.round(log.reduce(function (a, b) { return a + b; }, 0) / log.length) + ' ms average.' : 'Too early every round.';
+      done(total, avg); return;
+    }
+    round++; info.textContent = 'Round ' + round + ' of 5';
+    pad.className = 'react-pad wait'; pad.textContent = 'Wait for green...'; state = 'wait';
+    timer = setTimeout(function () {
+      if (isClosed()) return;
+      state = 'go'; pad.className = 'react-pad go'; pad.textContent = 'TAP!'; t0 = performance.now();
+    }, 1200 + Math.random() * 2600);
+  }
+  pad.addEventListener('click', function () {
+    if (state === 'wait') { clearTimeout(timer); state = 'rest'; pad.className = 'react-pad early'; pad.textContent = 'Too early! +0 BB'; setTimeout(next, 1100); }
+    else if (state === 'go') {
+      var ms = performance.now() - t0, p = pay(ms); state = 'rest'; total += p; log.push(ms);
+      pad.className = 'react-pad rest'; pad.textContent = Math.round(ms) + ' ms · +' + p + ' BB'; setTimeout(next, 1100);
+    }
+  });
+  next();
+}
+function gameHilo(body, done, isClosed) {
+  var PAY = [0, 8, 20, 38, 60, 90, 125, 165, 210];
+  var streak = 0, locked = false;
+  function randChar(not) { var p = ROSTER.filter(function (c) { return !not || c.id !== not.id; }); return p[Math.floor(Math.random() * p.length)]; }
+  var cur = randChar();
+  function draw(reveal) {
+    if (isClosed()) return;
+    body.replaceChildren();
+    var row = el('div', 'hl-row'), a = el('div', 'hl-card'), b = el('div', 'hl-card');
+    a.append(buildCard(cur, { faceUp: true }));
+    if (reveal) b.append(buildCard(reveal, { faceUp: true })); else b.append(el('div', 'hl-hidden', '?'));
+    row.append(a, b); body.append(row);
+    body.append(el('p', 'sub', 'Streak ' + streak + (streak ? ' · cashing out pays ' + PAY[streak] + ' BB' : '') + '. Is the next card worth more or less than ' + cur.name + ' (' + fmt(valueOf(cur)) + ' BB)?'));
+    if (!reveal) {
+      var btns = el('div', 'btns');
+      [['Higher', 'higher'], ['Lower', 'lower']].forEach(function (x) { var bt = el('button', 'btn small primary', x[0]); bt.type = 'button'; bt.addEventListener('click', function () { guess(x[1]); }); btns.append(bt); });
+      if (streak > 0) { var co = el('button', 'btn small', 'Cash out'); co.type = 'button'; co.addEventListener('click', function () { done(PAY[streak], 'Cashed out a streak of ' + streak + '.'); }); btns.append(co); }
+      body.append(btns);
+    }
+  }
+  function guess(dir) {
+    if (locked) return; locked = true;
+    var nx = randChar(cur), v0 = valueOf(cur), v1 = valueOf(nx);
+    var ok = v1 === v0 ? null : ((v1 > v0) === (dir === 'higher'));
+    draw(nx);
+    setTimeout(function () {
+      if (isClosed()) return;
+      if (ok === false) { done(Math.floor(PAY[streak] / 4) + 5, 'Busted after a streak of ' + streak + '.'); return; }
+      if (ok === true) streak++;
+      cur = nx; locked = false;
+      if (streak >= 8) { done(PAY[8], 'A perfect run of 8!'); return; }
+      draw(null);
+    }, 1300);
+  }
+  draw(null);
+}
+
+
+
+/* ================= Market ================= */
+function marketItems() {
+  var items = [];
+  Object.keys(P.raw).sort().forEach(function (id) { items.push({ kind: 'card', id: id, label: CHAR[id].name + ' (×' + P.raw[id] + ') · worth ' + fmt(valueOf(CHAR[id])) + ' BB', value: valueOf(CHAR[id]) }); });
+  P.slabs.filter(function (s) { return !s.locked; }).forEach(function (s) { items.push({ kind: 'slab', id: s.id, label: 'PSA ' + s.g + ' ' + CHAR[s.c].name + ' · worth ' + fmt(valueOf(CHAR[s.c], s.g)) + ' BB', value: valueOf(CHAR[s.c], s.g) }); });
+  return items;
+}
+function renderMarket() {
+  if (!P) return;
+  var sel = $('#mkItem'), keep = sel.value;
+  var ae = document.activeElement;
+  if (!(ae === sel || ae === $('#mkPrice'))) {
+    sel.replaceChildren();
+    var items = marketItems();
+    if (!items.length) { var o0 = el('option', '', 'Nothing to list'); o0.value = ''; sel.append(o0); }
+    items.forEach(function (it) { var o = el('option', '', it.label); o.value = it.kind + ':' + it.id; o.dataset.value = it.value; sel.append(o); });
+    if (keep) sel.value = keep;
+    if (sel.selectedIndex >= 0 && !$('#mkPrice').value && sel.options[sel.selectedIndex].dataset.value) $('#mkPrice').value = sel.options[sel.selectedIndex].dataset.value;
+  }
+  var host = $('#mkList2'); host.replaceChildren();
+  var rows = MARKET.filter(function (l) { return CHAR[l.card_id]; }).slice();
+  var mode = $('#mkSort').value;
+  function val(l) { return valueOf(CHAR[l.card_id], l.kind === 'slab' ? l.grade : 7); }
+  if (mode === 'low') rows.sort(function (a, b) { return a.price - b.price; });
+  else if (mode === 'high') rows.sort(function (a, b) { return b.price - a.price; });
+  else if (mode === 'deal') rows.sort(function (a, b) { return a.price / val(a) - b.price / val(b); });
+  if (!rows.length) host.append(el('p', 'sub', 'Nothing is for sale right now. List something above.'));
+  rows.forEach(function (l) {
+    var c = CHAR[l.card_id], box = el('div', 'listing');
+    box.append(l.kind === 'slab' ? buildSlab({ id: l.slab_id || l.id, c: l.card_id, g: l.grade }) : buildCard(c, { faceUp: true }));
+    var info = el('div', 'l-info');
+    info.append(el('span', 'l-price', fmt(l.price) + ' BB'), el('span', '', 'Worth ' + fmt(val(l)) + ' BB · ' + (l.kind === 'slab' ? 'PSA ' + l.grade : 'ungraded')), el('span', '', 'Seller: ' + nameOf(l.seller)));
+    box.append(info);
+    var mine = ME && l.seller === ME.id;
+    var b = el('button', 'btn small' + (mine ? '' : ' primary'), mine ? 'Cancel listing' : 'Buy');
+    b.type = 'button'; b.dataset.act = mine ? 'unlist' : 'buy'; b.dataset.id = l.id;
+    if (!mine && P.bb < l.price) b.disabled = true;
+    box.append(b); host.append(box);
+  });
+}
+async function listItem() {
+  var msg = $('#mkMsg'); msg.className = 'msg'; msg.textContent = '';
+  var v = $('#mkItem').value, price = Math.floor(+$('#mkPrice').value || 0);
+  if (!v) { msg.textContent = 'Pick something to list.'; msg.className = 'msg err'; return; }
+  if (price < 1) { msg.textContent = 'Enter a price of at least 1 BB.'; msg.className = 'msg err'; return; }
+  var kind = v.split(':')[0], id = v.slice(kind.length + 1);
+  $('#mkList').disabled = true;
+  try {
+    if (kind === 'card') await rpc('list_card', { p_card: id, p_price: price }); else await rpc('list_slab', { p_slab: id, p_price: price });
+    msg.textContent = 'Listed for ' + fmt(price) + ' BB.'; $('#mkPrice').value = '';
+    await refreshAll(true);
+  } catch (e) { msg.textContent = String(e.message || e); msg.className = 'msg err'; }
+  finally { $('#mkList').disabled = false; }
+}
+async function marketAct(kind, id) {
+  if (busy) return;
+  setBusy(true);
+  try {
+    if (kind === 'buy') { var r = await rpc('buy_listing', { p_listing: id }); toast('Bought ' + CHAR[r.card_id].name + ' for ' + fmt(r.paid) + ' BB'); }
+    else { await rpc('cancel_listing', { p_listing: id }); toast('Listing cancelled'); }
+  } catch (e) { errToast(e); }
+  await refreshAll(true); setBusy(false);
 }
 
 /* ================= Trading ================= */
 var draft = { to: '', give: { bb: 0, raw: {}, slabs: {} }, want: { bb: 0, raw: {}, slabs: {} } };
 function emptySel() { return { bb: 0, raw: {}, slabs: {} }; }
-function partner() { var p = PLAYERS.filter(function (x) { return x.id === draft.to; })[0]; return p ? p.d : null; }
+function partner() { return PBY[draft.to] || null; }
+function freeInv(p) { return { bb: p.bb, raw: p.raw, slabs: p.slabs.filter(function (s) { return !s.locked; }) }; }
 function selToBundle(inv, sel) {
-  var b = { bb: Math.max(0, Math.min(inv.bb, Math.floor(+sel.bb || 0))), raw: {}, slabs: [] };
-  Object.keys(sel.raw).forEach(function (id) { var n = Math.min(sel.raw[id], inv.raw[id] || 0); if (n > 0) b.raw[id] = n; });
-  inv.slabs.forEach(function (s) { if (sel.slabs[s.id]) b.slabs.push({ id: s.id, c: s.c, g: s.g }); });
+  var b = { bb: Math.max(0, Math.min(inv.bb, Math.floor(+sel.bb || 0))), cards: {}, slabs: [] };
+  Object.keys(sel.raw).forEach(function (id) { var n = Math.min(sel.raw[id], inv.raw[id] || 0); if (n > 0) b.cards[id] = n; });
+  inv.slabs.forEach(function (s) { if (sel.slabs[s.id]) b.slabs.push(s.id); });
   return b;
+}
+function bundleEmpty(b) { return !b.bb && !Object.keys(b.cards || {}).length && !(b.slabs || []).length; }
+function bundleValue(b) {
+  var v = Number(b.bb) || 0;
+  Object.keys(b.cards || {}).forEach(function (id) { if (CHAR[id]) v += valueOf(CHAR[id]) * b.cards[id]; });
+  (b.slabs || []).forEach(function (sid) { var s = SLABMAP[sid]; if (s) v += valueOf(CHAR[s.c], s.g); });
+  return v;
+}
+function bundleText(b) {
+  var a = [];
+  if (b.bb) a.push(fmt(b.bb) + ' BB');
+  Object.keys(b.cards || {}).forEach(function (id) { if (CHAR[id]) a.push(b.cards[id] + '× ' + CHAR[id].name); });
+  (b.slabs || []).forEach(function (sid) { var s = SLABMAP[sid]; a.push(s ? 'PSA ' + s.g + ' ' + CHAR[s.c].name : 'a graded card'); });
+  return a.length ? a.join(', ') : 'nothing';
 }
 function renderPicker(host, inv, sel, who) {
   host.replaceChildren();
@@ -1177,134 +1440,222 @@ function renderPicker(host, inv, sel, who) {
   inp.addEventListener('input', function () { sel.bb = Math.max(0, Math.min(inv.bb, Math.floor(+inp.value || 0))); renderTotals(); });
   bbRow.append(lab, inp); host.append(bbRow);
 }
+
 function renderTotals() {
   var pp = partner();
-  var g = selToBundle(P, draft.give);
+  var g = selToBundle(freeInv(P), draft.give);
   $('#giveTotal').textContent = bundleText(g) + (bundleEmpty(g) ? '' : '  (worth ' + fmt(bundleValue(g)) + ' BB)');
-  if (pp) { var w = selToBundle(pp, draft.want); $('#wantTotal').textContent = bundleText(w) + (bundleEmpty(w) ? '' : '  (worth ' + fmt(bundleValue(w)) + ' BB)'); }
+  if (pp) { var w = selToBundle(freeInv(pp), draft.want); $('#wantTotal').textContent = bundleText(w) + (bundleEmpty(w) ? '' : '  (worth ' + fmt(bundleValue(w)) + ' BB)'); }
   else $('#wantTotal').textContent = '';
 }
 function renderBuilder(fromData) {
-  var local = mode !== 'remote';
-  $('#tradeLocal').hidden = !local; $('#tradeWrap').hidden = local;
-  if (local || !P) return;
+  if (!P) return;
   var ae = document.activeElement;
-  if (fromData && ae && $('#tradeWrap').contains(ae) && (ae.tagName === 'INPUT' || ae.tagName === 'SELECT')) return;
+  if (fromData && ae && ae.closest && ae.closest('[data-view="trade"]') && (ae.tagName === 'INPUT' || ae.tagName === 'SELECT')) return;
   var sel = $('#tradeTo');
-  var others = PLAYERS.filter(function (p) { return p.id !== uid; });
+  var others = PLAYERS.filter(function (p) { return p.id !== ME.id; });
   if (draft.to && !others.some(function (p) { return p.id === draft.to; })) draft.to = '';
   sel.replaceChildren();
   var ph = el('option', '', others.length ? 'Choose a player' : 'No other players yet'); ph.value = ''; sel.append(ph);
-  others.forEach(function (p) { var o = el('option', '', p.d.name); o.value = p.id; sel.append(o); });
+  others.forEach(function (p) { var o = el('option', '', p.name); o.value = p.id; sel.append(o); });
   sel.value = draft.to;
-  renderPicker($('#pickGive'), P, draft.give, 'Your');
-  renderPicker($('#pickWant'), partner(), draft.want, 'Their');
+  renderPicker($('#pickGive'), freeInv(P), draft.give, 'Your');
+  renderPicker($('#pickWant'), partner() ? freeInv(partner()) : null, draft.want, 'Their');
   renderTotals();
 }
 async function sendOffer() {
   var msg = $('#tradeMsg'); msg.className = 'msg'; msg.textContent = '';
   var pp = partner();
   if (!pp) { msg.textContent = 'Choose who to trade with.'; msg.className = 'msg err'; return; }
-  var give = selToBundle(P, draft.give), want = selToBundle(pp, draft.want);
+  var give = selToBundle(freeInv(P), draft.give), want = selToBundle(freeInv(pp), draft.want);
   if (bundleEmpty(give) && bundleEmpty(want)) { msg.textContent = 'Pick something to give or ask for.'; msg.className = 'msg err'; return; }
-  if (!hasBundle(P, give)) { msg.textContent = 'You no longer have everything you picked.'; msg.className = 'msg err'; return; }
   $('#sendOffer').disabled = true;
-  var id = newId('t');
-  removeBundle(P, give); await save(); renderAll();
   try {
-    await tradesCol.doc(id).set({ from: uid, to: draft.to, fromName: P.name, toName: pp.name, give: give, want: want, status: 'open', created: Date.now(), claimed: false });
+    await rpc('create_trade', { p_to_username: pp.name, p_give: give, p_want: want });
     msg.textContent = 'Offer sent. Your items are held until they answer.';
     draft.give = emptySel(); draft.want = emptySel();
-  } catch (e) {
-    console.error(e); addBundle(P, give); await save(); renderAll();
-    msg.textContent = 'Could not send the offer.'; msg.className = 'msg err';
-  } finally { $('#sendOffer').disabled = false; renderBuilder(false); }
+    await refreshAll(true);
+  } catch (e) { msg.textContent = String(e.message || e); msg.className = 'msg err'; }
+  finally { $('#sendOffer').disabled = false; renderBuilder(false); }
 }
-async function leased(id, fn) {
-  var ref = tradesCol.doc(id);
-  var lease = await ref.acquire({ holder: uid, ttlMs: 15000 });
-  if (!lease.acquired) { toast('That offer is being updated. Try again in a moment.'); return; }
-  var snap = await ref.get();
-  if (!snap.exists) return;
-  return fn(ref, snap.data());
-}
-async function respond(id, status) {
+async function respond(id, action) {
+  if (busy) return;
+  setBusy(true);
   try {
-    await leased(id, async function (ref, t) {
-      if (t.status !== 'open') { toast('That offer was already answered.'); return; }
-      if (status === 'accepted') {
-        if (t.to !== uid) return;
-        var want = cleanBundle(t.want), give = cleanBundle(t.give);
-        if (!hasBundle(P, want)) { toast('You do not have what they asked for.'); return; }
-        if (!P.done[id]) { removeBundle(P, want); addBundle(P, give); markDone(P, id); P.st.tr++; await save(); renderAll(); }
-        await ref.update({ status: 'accepted', resolved: Date.now() });
-        toast('Trade accepted');
-      } else {
-        if (status === 'declined' && t.to !== uid) return;
-        if (status === 'cancelled' && t.from !== uid) return;
-        await ref.update({ status: status, resolved: Date.now() });
-        toast(status === 'cancelled' ? 'Offer cancelled' : 'Offer declined');
-      }
-    });
-  } catch (e) { console.error(e); toast('Something went wrong with that offer.'); }
+    await rpc(action + '_trade', { p_trade: id });
+    toast(action === 'accept' ? 'Trade accepted' : action === 'decline' ? 'Offer declined' : 'Offer cancelled');
+  } catch (e) { errToast(e); }
+  await refreshAll(true); setBusy(false);
 }
-var claiming = {};
-function settleOutgoing() {
-  Object.keys(TOUT).forEach(function (id) {
-    var t = TOUT[id];
-    if (t.status === 'open' || t.claimed || claiming[id]) return;
-    claiming[id] = true;
-    leased(id, async function (ref, cur) {
-      if (cur.from !== uid || cur.status === 'open' || cur.claimed) return;
-      if (!P.done[id]) {
-        var b = cleanBundle(cur.status === 'accepted' ? cur.want : cur.give);
-        addBundle(P, b); markDone(P, id); if (cur.status === 'accepted') P.st.tr++; await save(); renderAll();
-        toast(cur.status === 'accepted' ? 'Trade accepted: you received ' + bundleText(b) : 'Offer returned to you');
-      }
-      await ref.update({ claimed: true });
-    }).catch(function (e) { console.error(e); }).finally(function () { claiming[id] = false; });
-  });
-}
-function tradeBox(id, t, kind) {
-  var give = cleanBundle(t.give), want = cleanBundle(t.want);
+function tradeBox(t, kind) {
+  var give = t.give || {}, want = t.want || {};
   var box = el('div', 'trade');
-  var title = kind === 'in' ? String(t.fromName || 'Someone').slice(0, 16) + ' wants to trade' : 'To ' + String(t.toName || 'someone').slice(0, 16);
+  var title = kind === 'in' ? nameOf(t.from_user) + ' wants to trade' : 'To ' + nameOf(t.to_user);
   var head = el('div', 'head'); head.append(el('span', 'who', title));
-  head.append(el('span', 'status ' + t.status, t.status));
+  head.append(el('span', 'status ' + t.status, t.status === 'pending' ? 'open' : t.status));
   box.append(head);
   var youGive = kind === 'in' ? want : give, youGet = kind === 'in' ? give : want;
   box.append(el('p', '', 'You give: ' + bundleText(youGive) + ' (' + fmt(bundleValue(youGive)) + ' BB)'));
   box.append(el('p', '', 'You get: ' + bundleText(youGet) + ' (' + fmt(bundleValue(youGet)) + ' BB)'));
-  if (t.status === 'open') {
+  if (t.status === 'pending') {
     var acts = el('div', 'btns');
     if (kind === 'in') {
-      var a = el('button', 'btn small primary', 'Accept'); a.type = 'button'; a.dataset.act = 'accept'; a.dataset.id = id; a.disabled = !hasBundle(P, want);
-      var d = el('button', 'btn small', 'Decline'); d.type = 'button'; d.dataset.act = 'decline'; d.dataset.id = id;
+      var a = el('button', 'btn small primary', 'Accept'); a.type = 'button'; a.dataset.act = 'accept'; a.dataset.id = t.id;
+      var d = el('button', 'btn small', 'Decline'); d.type = 'button'; d.dataset.act = 'decline'; d.dataset.id = t.id;
       acts.append(a, d);
-      if (a.disabled) box.append(el('p', 'sub', 'You do not have everything they asked for.'));
     } else {
-      var c = el('button', 'btn small', 'Cancel offer'); c.type = 'button'; c.dataset.act = 'cancel'; c.dataset.id = id; acts.append(c);
+      var c = el('button', 'btn small', 'Cancel offer'); c.type = 'button'; c.dataset.act = 'cancel'; c.dataset.id = t.id; acts.append(c);
     }
     box.append(acts);
   }
   return box;
 }
 function renderTradeLists() {
-  if (mode !== 'remote' || !P) return;
+  if (!P) return;
   var inH = $('#tradeIn'), outH = $('#tradeOut'), hist = $('#tradeHist');
   inH.replaceChildren(); outH.replaceChildren(); hist.replaceChildren();
-  var open = function (o) { return Object.keys(o).filter(function (k) { return o[k].status === 'open'; }).sort(function (a, b) { return o[b].created - o[a].created; }); };
-  var oi = open(TIN), oo = open(TOUT);
-  oi.forEach(function (id) { inH.append(tradeBox(id, TIN[id], 'in')); });
-  oo.forEach(function (id) { outH.append(tradeBox(id, TOUT[id], 'out')); });
-  if (!oi.length) inH.append(el('p', 'sub', 'No incoming offers.'));
-  if (!oo.length) outH.append(el('p', 'sub', 'No open offers.'));
-  var all = [];
-  Object.keys(TIN).forEach(function (k) { if (TIN[k].status !== 'open') all.push({ id: k, t: TIN[k], kind: 'in' }); });
-  Object.keys(TOUT).forEach(function (k) { if (TOUT[k].status !== 'open') all.push({ id: k, t: TOUT[k], kind: 'out' }); });
-  all.sort(function (a, b) { return (b.t.resolved || b.t.created) - (a.t.resolved || a.t.created); });
-  all.slice(0, 8).forEach(function (x) { hist.append(tradeBox(x.id, x.t, x.kind)); });
-  if (!all.length) hist.append(el('p', 'sub', 'Nothing yet.'));
+  var openIn = TRADES.filter(function (t) { return t.status === 'pending' && t.to_user === ME.id; });
+  var openOut = TRADES.filter(function (t) { return t.status === 'pending' && t.from_user === ME.id; });
+  var closed = TRADES.filter(function (t) { return t.status !== 'pending'; }).slice(0, 8);
+  openIn.forEach(function (t) { inH.append(tradeBox(t, 'in')); });
+  openOut.forEach(function (t) { outH.append(tradeBox(t, 'out')); });
+  closed.forEach(function (t) { hist.append(tradeBox(t, t.to_user === ME.id ? 'in' : 'out')); });
+  if (!openIn.length) inH.append(el('p', 'sub', 'No incoming offers.'));
+  if (!openOut.length) outH.append(el('p', 'sub', 'No open offers.'));
+  if (!closed.length) hist.append(el('p', 'sub', 'Nothing yet.'));
+}
+
+/* ================= Duels ================= */
+function fighterList() {
+  var out = [];
+  Object.keys(P.raw).forEach(function (id) { out.push({ key: 'card:' + id, type: 'card', id: id, name: CHAR[id].name, grade: null, power: DUEL_POWER[CHAR[id].rarity] * 0.9 }); });
+  P.slabs.filter(function (s) { return !s.locked; }).forEach(function (s) { out.push({ key: 'slab:' + s.id, type: 'slab', id: s.id, name: CHAR[s.c].name, grade: s.g, power: DUEL_POWER[CHAR[s.c].rarity] * (1 + (s.g - 7) * 0.08) }); });
+  return out.sort(function (a, b) { return b.power - a.power; });
+}
+function openDuelModal(title) {
+  $('#dmTitle').textContent = title; $('#dmBody').replaceChildren(); $('#dm').hidden = false;
+  $('#dmClose').onclick = closeDuelModal;
+}
+function closeDuelModal() { $('#dm').hidden = true; }
+function pickFighters(title, subtitle, confirmLabel, onConfirm) {
+  var list = fighterList(), chosen = [];
+  openDuelModal(title);
+  var body = $('#dmBody');
+  function draw() {
+    body.replaceChildren();
+    body.append(el('p', 'sub', subtitle));
+    if (list.length < 3) { body.append(el('p', 'sub', 'You need at least 3 cards or slabs to duel. Pull some packs first.')); return; }
+    var box = el('div', 'fight-list');
+    list.forEach(function (f) {
+      var idx = chosen.indexOf(f.key);
+      var r = el('button', 'fight-row' + (idx >= 0 ? ' on' : '')); r.type = 'button';
+      r.append(el('span', 'ord', idx >= 0 ? String(idx + 1) : ''), el('span', '', (f.type === 'slab' ? 'PSA ' + f.grade + ' ' : '') + f.name), el('span', 'val', 'Power ' + f.power.toFixed(0)));
+      r.addEventListener('click', function () {
+        var i = chosen.indexOf(f.key);
+        if (i >= 0) chosen.splice(i, 1); else if (chosen.length < 3) chosen.push(f.key);
+        draw();
+      });
+      box.append(r);
+    });
+    body.append(box);
+    var go = el('button', 'btn primary', confirmLabel + ' (' + chosen.length + ' / 3)'); go.type = 'button'; go.disabled = chosen.length !== 3;
+    go.addEventListener('click', function () {
+      go.disabled = true;
+      var picks = chosen.map(function (k) { var f = list.filter(function (x) { return x.key === k; })[0]; return { type: f.type, id: f.id }; });
+      onConfirm(picks);
+    });
+    body.append(go, el('p', 'sub', 'Fighters go in the order you tap them. Round 1 is your first pick.'));
+  }
+  draw();
+}
+function renderDuels() {
+  if (!P) return;
+  $('#duelRecord').textContent = 'Your record: ' + P.wins + 'W ' + P.losses + 'L';
+  var sel = $('#duelOpp'), ae = document.activeElement;
+  if (ae !== sel && ae !== $('#duelWager')) {
+    var keep = sel.value; sel.replaceChildren();
+    var any = el('option', '', 'Anyone (open challenge)'); any.value = ''; sel.append(any);
+    PLAYERS.filter(function (p) { return p.id !== ME.id; }).forEach(function (p) { var o = el('option', '', p.name); o.value = p.name; sel.append(o); });
+    sel.value = keep || '';
+  }
+  var open = $('#duelOpen'); open.replaceChildren();
+  var rows = DUELS.filter(function (d) { return d.challenger === ME.id || d.opponent === ME.id || !d.opponent; });
+  if (!rows.length) open.append(el('p', 'sub', 'No open duels. Start one above.'));
+  rows.forEach(function (d) {
+    var mine = d.challenger === ME.id, box = el('div', 'trade');
+    var head = el('div', 'head');
+    head.append(el('span', 'who', mine ? 'Your challenge' : nameOf(d.challenger) + ' challenges ' + (d.opponent ? 'you' : 'anyone')), el('span', 'status', fmt(d.wager) + ' BB'));
+    box.append(head);
+    box.append(el('p', 'sub', mine ? (d.opponent ? 'Waiting for ' + nameOf(d.opponent) + '.' : 'Open to everyone.') + ' Your wager is held until it is played or cancelled.' : 'Winner takes ' + fmt(Math.floor(d.wager * 2 * (1 - DUEL_FEE))) + ' BB.'));
+    var acts = el('div', 'btns');
+    if (mine) { var c = el('button', 'btn small', 'Cancel'); c.type = 'button'; c.dataset.act = 'duelcancel'; c.dataset.id = d.id; acts.append(c); }
+    else {
+      var a = el('button', 'btn small primary', 'Accept and fight'); a.type = 'button'; a.dataset.act = 'duelaccept'; a.dataset.id = d.id; a.disabled = P.bb < d.wager; acts.append(a);
+      if (d.opponent === ME.id) { var x = el('button', 'btn small', 'Decline'); x.type = 'button'; x.dataset.act = 'dueldecline'; x.dataset.id = d.id; acts.append(x); }
+    }
+    box.append(acts); open.append(box);
+  });
+  var done = $('#duelDone'); done.replaceChildren();
+  if (!DUELS_DONE.length) done.append(el('p', 'sub', 'No finished duels yet.'));
+  DUELS_DONE.forEach(function (d) {
+    var won = d.winner === ME.id, other = d.challenger === ME.id ? d.accepted_by : d.challenger;
+    var box = el('div', 'trade');
+    var head = el('div', 'head'); head.append(el('span', 'who', (won ? 'Won' : 'Lost') + ' vs ' + nameOf(other)), el('span', 'status ' + (won ? 'accepted' : 'declined'), won ? 'win' : 'loss'));
+    box.append(head, el('p', 'sub', 'Wager ' + fmt(d.wager) + ' BB each · ' + (d.rounds ? d.rounds.length : 0) + ' rounds'));
+    done.append(box);
+  });
+}
+async function createDuel() {
+  var msg = $('#duelMsg'); msg.className = 'msg'; msg.textContent = '';
+  var wager = Math.max(0, Math.floor(+$('#duelWager').value || 0)), opp = $('#duelOpp').value;
+  if (wager > P.bb) { msg.textContent = 'You only have ' + fmt(P.bb) + ' BB.'; msg.className = 'msg err'; return; }
+  pickFighters('Choose your fighters', 'Pick 3 fighters for your ' + fmt(wager) + ' BB duel' + (opp ? ' against ' + opp : '') + '.', 'Send challenge', async function (picks) {
+    try {
+      await rpc('create_duel', { p_opponent_username: opp || null, p_wager: wager, p_picks: picks });
+      closeDuelModal(); msg.textContent = 'Challenge sent.'; await refreshAll(true);
+    } catch (e) { closeDuelModal(); msg.textContent = String(e.message || e); msg.className = 'msg err'; }
+  });
+}
+function duelAccept(id) {
+  var d = DUELS.filter(function (x) { return x.id === id; })[0]; if (!d) return;
+  pickFighters('Accept duel', nameOf(d.challenger) + ' wagers ' + fmt(d.wager) + ' BB. Pick 3 fighters. You match the wager when you accept.', 'Fight', async function (picks) {
+    try {
+      var r = await rpc('accept_duel', { p_duel: id, p_picks: picks });
+      await showDuelResult(r, d); await refreshAll(true);
+    } catch (e) { closeDuelModal(); errToast(e); await refreshAll(true); }
+  });
+}
+async function showDuelResult(r, d) {
+  openDuelModal('Duel');
+  var body = $('#dmBody'); body.replaceChildren();
+  var iAmChallenger = d.challenger === ME.id;
+  var youName = P.name, themName = nameOf(iAmChallenger ? d.accepted_by || d.opponent : d.challenger);
+  if (!iAmChallenger) themName = nameOf(d.challenger);
+  body.append(el('p', 'sub', youName + ' vs ' + themName + ' · ' + fmt(d.wager) + ' BB each'));
+  var wait = function (ms) { return new Promise(function (res) { setTimeout(res, reduced() ? 0 : ms); }); };
+  for (var i = 0; i < r.rounds.length; i++) {
+    await wait(900);
+    var rd = r.rounds[i], me = iAmChallenger ? rd.challenger : rd.opponent, them = iAmChallenger ? rd.opponent : rd.challenger;
+    var youWon = (rd.winner === 'challenger') === iAmChallenger;
+    var box = el('div', 'round ' + (youWon ? 'win' : 'lose'));
+    box.append(el('b', '', 'Round ' + rd.round + ': ' + (youWon ? 'you win' : 'you lose')),
+      el('span', '', youName + ': ' + me.name + (me.grade ? ' (PSA ' + me.grade + ')' : '') + ' · power ' + me.power + ' · rolled ' + me.roll),
+      el('span', '', themName + ': ' + them.name + (them.grade ? ' (PSA ' + them.grade + ')' : '') + ' · power ' + them.power + ' · rolled ' + them.roll));
+    body.append(box);
+  }
+  await wait(700);
+  var won = r.winner === ME.id;
+  body.append(el('p', 'duel-banner', won ? 'You won ' + fmt(r.payout) + ' BB!' : 'You lost ' + fmt(d.wager) + ' BB.'));
+  var ok = el('button', 'btn primary', 'Done'); ok.type = 'button'; ok.addEventListener('click', closeDuelModal); body.append(ok);
+}
+async function duelAct(kind, id) {
+  if (busy) return;
+  setBusy(true);
+  try {
+    if (kind === 'duelcancel') { await rpc('cancel_duel', { p_duel: id }); toast('Duel cancelled, wager returned'); }
+    else if (kind === 'dueldecline') { await rpc('decline_duel', { p_duel: id }); toast('Duel declined'); }
+  } catch (e) { errToast(e); }
+  await refreshAll(true); setBusy(false);
 }
 
 /* ================= Animations ================= */
@@ -1449,263 +1800,63 @@ function playGrade(slab) {
   });
 }
 
-/* ================= Rewards, quests and games ================= */
-function giveReward(r) { P.bb += r.bb || 0; P.bp += r.bp || 0; P.gt += r.gt || 0; }
-function rewardText(r) {
-  var a = [];
-  if (r.bb) a.push('+' + fmt(r.bb) + ' BB');
-  if (r.bp) a.push('+' + r.bp + ' bonus ×10 pack' + (r.bp > 1 ? 's' : ''));
-  if (r.gt) a.push('+' + r.gt + ' free grade' + (r.gt > 1 ? 's' : ''));
-  return a.join(', ');
-}
-function progressBar(v, max) { var b = el('div', 'bar'), i = el('i'); i.style.width = Math.min(100, max ? v / max * 100 : 0) + '%'; b.append(i); return b; }
-function known(id) { return P.raw[id] > 0 || P.slabs.some(function (s) { return s.c === id; }) || !!P.ix[id]; }
-function setProgress(key) {
-  var cs = ROSTER.filter(function (c) { return c.rarity === key; });
-  return { have: cs.filter(function (c) { return known(c.id); }).length, total: cs.length };
-}
-function claimIndex(id) {
-  if (busy || !P || P.ix[id]) return;
-  if (!(P.raw[id] > 0 || P.slabs.some(function (s) { return s.c === id; }))) return;
-  var r = INDEX_REWARD[CHAR[id].rarity];
-  P.ix[id] = 1; P.bb += r; save(); renderAll();
-  toast('Index reward: +' + fmt(r) + ' BB');
-}
-function claimSet(key) {
-  if (busy || !P || P.sc[key]) return;
-  var pr = setProgress(key);
-  if (!pr.total || pr.have < pr.total) return;
-  P.sc[key] = 1; giveReward(SET_REWARD[key]); save(); renderAll();
-  toast(TIER[key].label + ' set complete: ' + rewardText(SET_REWARD[key]));
-}
-function renderSets() {
-  var host = $('#sets'); host.replaceChildren();
-  if (!P) return;
-  RARITIES.slice().reverse().forEach(function (t) {
-    var pr = setProgress(t.key); if (!pr.total) return;
-    var done = pr.have >= pr.total, claimed = !!P.sc[t.key];
-    var row = el('div', 'quest r-' + t.key + (claimed ? ' claimed' : (done ? ' ready' : '')));
-    var info = el('div', 'q-info'); info.append(el('b', '', t.label + ' set'), el('span', 'sub', rewardText(SET_REWARD[t.key])));
-    var prog = el('div', 'q-prog'); prog.append(progressBar(pr.have, pr.total), el('span', 'q-n', pr.have + ' / ' + pr.total + ' found'));
-    var b = el('button', 'mini' + (done && !claimed ? ' claim' : ''), claimed ? 'Claimed' : 'Claim');
-    b.type = 'button'; b.disabled = !done || claimed; b.dataset.act = 'set'; b.dataset.id = t.key;
-    row.append(info, prog, b); host.append(row);
-  });
-}
-function dailyAmount(streak) { return DAILY_BONUS + DAILY_STEP * (Math.min(streak, DAILY_STREAK_MAX) - 1); }
-function nextStreak() { return P.dl.last === ymd(Date.now() - 864e5) ? P.dl.streak + 1 : 1; }
-function claimDaily() {
-  if (busy || !P || P.dl.last === today()) return;
-  var streak = nextStreak(), amt = dailyAmount(streak);
-  P.dl = { last: today(), streak: Math.min(streak, 9999) }; P.bb += amt; save(); renderAll();
-  toast('Daily bonus: +' + fmt(amt) + ' BB (day ' + streak + ')');
-}
-function renderEarn() {
-  if (!P) return;
-  var host = $('#games');
-  if (!host.children.length) {
-    Object.keys(GAMES).forEach(function (k) {
-      var g = GAMES[k], card = el('div', 'game');
-      card.append(el('h4', '', g.name), el('p', 'sub', g.desc), el('p', 'val', 'Pays up to ' + g.cap + ' BB · ' + (g.cd / 60000) + ' min cooldown'));
-      var b = el('button', 'btn small primary', 'Play'); b.type = 'button'; b.id = 'gbtn-' + k; b.dataset.game = k;
-      card.append(b); host.append(card);
-    });
-  }
-  updateEarn();
-}
-function updateEarn() {
-  if (!P) return;
-  rollDay(P);
-  var claimed = P.dl.last === today();
-  var next = claimed ? P.dl.streak : nextStreak();
-  var db = $('#dailyBtn');
-  db.disabled = busy || claimed;
-  db.textContent = claimed ? 'Claimed today' : 'Claim +' + fmt(dailyAmount(next)) + ' BB';
-  $('#dailyInfo').textContent = 'Come back every day to build a streak. Day 1 pays ' + DAILY_BONUS + ' BB, and each extra day adds ' + DAILY_STEP + ' BB up to day ' + DAILY_STREAK_MAX + '. Your streak: ' + (claimed ? P.dl.streak : (next > 1 ? next - 1 : 0)) + ' day' + ((claimed ? P.dl.streak : next - 1) === 1 ? '' : 's') + '.';
-  $('#gameCap').textContent = 'Earned from games today: ' + fmt(P.ge.n) + ' / ' + fmt(GAME_DAILY_CAP) + ' BB';
-  Object.keys(GAMES).forEach(function (k) {
-    var b = $('#gbtn-' + k); if (!b) return;
-    var left = Math.max(0, P.cd[k] + GAMES[k].cd - Date.now()), capped = P.ge.n >= GAME_DAILY_CAP;
-    b.disabled = busy || left > 0 || capped;
-    b.textContent = left > 0 ? 'Ready in ' + mmss(left) : (capped ? 'Daily cap reached' : 'Play');
-  });
-}
-function questRow(q, val, claimed, kind) {
-  var done = val >= q.need;
-  var row = el('div', 'quest' + (claimed ? ' claimed' : (done ? ' ready' : '')));
-  var info = el('div', 'q-info'); info.append(el('b', '', q.text), el('span', 'sub', rewardText(q.r)));
-  var shown = Math.min(val, q.need);
-  var prog = el('div', 'q-prog'); prog.append(progressBar(shown, q.need), el('span', 'q-n', fmt(shown) + ' / ' + fmt(q.need)));
-  var b = el('button', 'mini' + (done && !claimed ? ' claim' : ''), claimed ? 'Claimed' : 'Claim');
-  b.type = 'button'; b.disabled = !done || claimed; b.dataset.act = 'quest'; b.dataset.kind = kind; b.dataset.id = q.id;
-  row.append(info, prog, b);
-  return row;
-}
-function renderQuests() {
-  var dh = $('#questDaily'), ah = $('#questAll'); dh.replaceChildren(); ah.replaceChildren();
-  if (!P) return;
-  DAILY_QUESTS.forEach(function (q) { dh.append(questRow(q, P.dd[q.key], !!P.dd.c[q.id], 'daily')); });
-  QUESTS.forEach(function (q) { ah.append(questRow(q, q.stat(P), !!P.qc[q.id], 'quest')); });
-}
-function claimQuest(kind, id) {
-  if (busy || !P) return;
-  rollDay(P);
-  var list = kind === 'daily' ? DAILY_QUESTS : QUESTS;
-  var q = list.filter(function (x) { return x.id === id; })[0]; if (!q) return;
-  var val = kind === 'daily' ? P.dd[q.key] : q.stat(P), flags = kind === 'daily' ? P.dd.c : P.qc;
-  if (flags[id] || val < q.need) return;
-  flags[id] = 1; giveReward(q.r); save(); renderAll();
-  toast('Quest complete: ' + rewardText(q.r));
-}
 
-function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
-function startGame(k) {
-  if (busy || !P) return;
-  rollDay(P);
-  var g = GAMES[k];
-  if (Date.now() - P.cd[k] < g.cd) return;
-  if (P.ge.n >= GAME_DAILY_CAP) { toast('Daily game cap reached. Come back tomorrow.'); return; }
-  P.cd[k] = Date.now(); save(); // the cooldown starts when the game starts
-  var gm = $('#gm'), body = $('#gmBody'), closed = false;
-  $('#gmTitle').textContent = g.name; body.replaceChildren(); gm.hidden = false; setBusy(true);
-  function close() { if (closed) return; closed = true; gm.hidden = true; setBusy(false); renderAll(); }
-  $('#gmClose').onclick = close;
-  function done(payout, text) {
-    if (closed) return;
-    rollDay(P);
-    var pay = Math.min(payout, Math.max(0, GAME_DAILY_CAP - P.ge.n));
-    P.bb += pay; P.ge.n += pay; P.st.gm++; P.dd.games++; save(); renderHud();
-    body.replaceChildren(el('p', 'gm-big', '+' + fmt(pay) + ' BB'), el('p', 'sub', text + (pay < payout ? ' The daily game cap trimmed this payout.' : '')));
-    var b = el('button', 'btn primary', 'Done'); b.type = 'button'; b.addEventListener('click', close); body.append(b); b.focus();
-  }
-  var runner = { quiz: gameQuiz, react: gameReact, hilo: gameHilo }[k];
-  runner(body, done, function () { return closed; });
-}
-function gameQuiz(body, done, isClosed) {
-  var pool = ROSTER.filter(function (c) { return c.img; });
-  var qs = shuffle(pool.slice()).slice(0, 10), i = 0, right = 0;
-  function ask() {
-    if (isClosed()) return;
-    body.replaceChildren();
-    var c = qs[i], ph = el('div', 'gm-photo'), im = document.createElement('img');
-    im.src = c.img; im.alt = 'Who is this?'; im.style.objectPosition = c.pos || '50% 30%'; ph.append(im);
-    body.append(el('p', 'sub', 'Question ' + (i + 1) + ' of 10 · who is this?'), ph);
-    var opts = shuffle([c].concat(shuffle(pool.filter(function (x) { return x.id !== c.id; })).slice(0, 3)));
-    var grid = el('div', 'gm-opts');
-    opts.forEach(function (o) {
-      var b = el('button', 'btn small', o.name); b.type = 'button';
-      b.addEventListener('click', function () {
-        grid.querySelectorAll('button').forEach(function (x) { x.disabled = true; });
-        if (o.id === c.id) { right++; b.classList.add('ok'); }
-        else { b.classList.add('no'); grid.querySelectorAll('button').forEach(function (x) { if (x.textContent === c.name) x.classList.add('ok'); }); }
-        setTimeout(function () {
-          i++;
-          if (i >= qs.length) done(right * 8 + (right === 10 ? 20 : 0), right + ' of 10 right.'); else ask();
-        }, 900);
-      });
-      grid.append(b);
-    });
-    body.append(grid);
-  }
-  ask();
-}
-function gameReact(body, done, isClosed) {
-  var round = 0, total = 0, state = 'rest', t0 = 0, timer = 0, log = [];
-  var info = el('p', 'sub', 'Round 1 of 5'), pad = el('button', 'react-pad'); pad.type = 'button';
-  body.append(info, pad);
-  function pay(ms) { return ms < 220 ? 16 : ms < 300 ? 12 : ms < 400 ? 8 : ms < 600 ? 4 : 2; }
-  function next() {
-    if (isClosed()) return;
-    if (round >= 5) {
-      var avg = log.length ? Math.round(log.reduce(function (a, b) { return a + b; }, 0) / log.length) + ' ms average.' : 'Too early every round.';
-      done(total, avg); return;
-    }
-    round++; info.textContent = 'Round ' + round + ' of 5';
-    pad.className = 'react-pad wait'; pad.textContent = 'Wait for green...'; state = 'wait';
-    timer = setTimeout(function () {
-      if (isClosed()) return;
-      state = 'go'; pad.className = 'react-pad go'; pad.textContent = 'TAP!'; t0 = performance.now();
-    }, 1200 + Math.random() * 2600);
-  }
-  pad.addEventListener('click', function () {
-    if (state === 'wait') { clearTimeout(timer); state = 'rest'; pad.className = 'react-pad early'; pad.textContent = 'Too early! +0 BB'; setTimeout(next, 1100); }
-    else if (state === 'go') {
-      var ms = performance.now() - t0, p = pay(ms); state = 'rest'; total += p; log.push(ms);
-      pad.className = 'react-pad rest'; pad.textContent = Math.round(ms) + ' ms · +' + p + ' BB'; setTimeout(next, 1100);
-    }
-  });
-  next();
-}
-function gameHilo(body, done, isClosed) {
-  var PAY = [0, 8, 20, 38, 60, 90, 125, 165, 210];
-  var streak = 0, locked = false;
-  function randChar(not) { var p = ROSTER.filter(function (c) { return !not || c.id !== not.id; }); return p[Math.floor(Math.random() * p.length)]; }
-  var cur = randChar();
-  function draw(reveal) {
-    if (isClosed()) return;
-    body.replaceChildren();
-    var row = el('div', 'hl-row'), a = el('div', 'hl-card'), b = el('div', 'hl-card');
-    a.append(buildCard(cur, { faceUp: true }));
-    if (reveal) b.append(buildCard(reveal, { faceUp: true })); else b.append(el('div', 'hl-hidden', '?'));
-    row.append(a, b); body.append(row);
-    body.append(el('p', 'sub', 'Streak ' + streak + (streak ? ' · cashing out pays ' + PAY[streak] + ' BB' : '') + '. Is the next card worth more or less than ' + cur.name + ' (' + fmt(valueOf(cur)) + ' BB)?'));
-    if (!reveal) {
-      var btns = el('div', 'btns');
-      [['Higher', 'higher'], ['Lower', 'lower']].forEach(function (x) { var bt = el('button', 'btn small primary', x[0]); bt.type = 'button'; bt.addEventListener('click', function () { guess(x[1]); }); btns.append(bt); });
-      if (streak > 0) { var co = el('button', 'btn small', 'Cash out'); co.type = 'button'; co.addEventListener('click', function () { done(PAY[streak], 'Cashed out a streak of ' + streak + '.'); }); btns.append(co); }
-      body.append(btns);
-    }
-  }
-  function guess(dir) {
-    if (locked) return; locked = true;
-    var nx = randChar(cur), v0 = valueOf(cur), v1 = valueOf(nx);
-    var ok = v1 === v0 ? null : ((v1 > v0) === (dir === 'higher'));
-    draw(nx);
-    setTimeout(function () {
-      if (isClosed()) return;
-      if (ok === false) { done(Math.floor(PAY[streak] / 4) + 5, 'Busted after a streak of ' + streak + '.'); return; }
-      if (ok === true) streak++;
-      cur = nx; locked = false;
-      if (streak >= 8) { done(PAY[8], 'A perfect run of 8!'); return; }
-      draw(null);
-    }, 1300);
-  }
-  draw(null);
-}
 
 /* ================= Wire up ================= */
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('button[data-act]'); if (!b) return;
+  var act = b.dataset.act, id = b.dataset.id;
+  if (b.closest('#dex')) {
+    if (act === 'grade') doGrade(id); else if (act === 'sell') sellRaw(id);
+    else if (act === 'index') claimThing('claim_index', { p_card: id }, 'Index reward');
+  } else if (act === 'sellslab') sellSlab(id);
+  else if (act === 'set') claimThing('claim_set', { p_rarity: id }, 'Set complete');
+  else if (act === 'quest') claimThing('claim_quest', { p_quest: id }, 'Quest complete');
+  else if (act === 'buy' || act === 'unlist') marketAct(act === 'buy' ? 'buy' : 'cancel', id);
+  else if (act === 'accept' || act === 'decline' || act === 'cancel') respond(id, act);
+  else if (act === 'tradewith') { draft.to = id; draft.give = emptySel(); draft.want = emptySel(); location.hash = '#trade'; renderBuilder(false); }
+  else if (act === 'duelwith') { location.hash = '#duels'; $('#duelOpp').value = PBY[id] ? PBY[id].name : ''; }
+  else if (act === 'duelaccept') duelAccept(id);
+  else if (act === 'duelcancel' || act === 'dueldecline') duelAct(act, id);
+});
 $('#pull1').addEventListener('click', function () { doPull(1, 'paid'); });
 $('#pull10').addEventListener('click', function () { doPull(10, 'paid'); });
 $('#freeBtn').addEventListener('click', function () { doPull(10, 'free'); });
 $('#bonusBtn').addEventListener('click', function () { doPull(10, 'bonus'); });
-$('#dex').addEventListener('click', function (e) {
-  var b = e.target.closest('button[data-act]'); if (!b) return;
-  if (b.dataset.act === 'grade') doGrade(b.dataset.id); else if (b.dataset.act === 'sell') sellRaw(b.dataset.id); else if (b.dataset.act === 'index') claimIndex(b.dataset.id);
-});
-$('#sets').addEventListener('click', function (e) { var b = e.target.closest('button[data-act="set"]'); if (b) claimSet(b.dataset.id); });
-$('#dailyBtn').addEventListener('click', claimDaily);
-$('#games').addEventListener('click', function (e) { var b = e.target.closest('button[data-game]'); if (b) startGame(b.dataset.game); });
-['#questDaily', '#questAll'].forEach(function (sel) { $(sel).addEventListener('click', function (e) { var b = e.target.closest('button[data-act="quest"]'); if (b) claimQuest(b.dataset.kind, b.dataset.id); }); });
-$('#slabs').addEventListener('click', function (e) { var b = e.target.closest('button[data-act="sellslab"]'); if (b) sellSlab(b.dataset.id); });
 $('#dupeBtn').addEventListener('click', function () { $('#dupeBtn').hidden = true; $('#dupeConfirm').hidden = false; $('#dupeNo').focus(); });
 $('#dupeNo').addEventListener('click', function () { $('#dupeConfirm').hidden = true; $('#dupeBtn').hidden = false; $('#dupeBtn').focus(); });
 $('#dupeYes').addEventListener('click', sellDupes);
-$('#tradeTo').addEventListener('change', function (e) { draft.to = e.target.value; draft.want = emptySel(); renderBuilder(false); });
+$('#dailyBtn').addEventListener('click', function () { claimThing('claim_daily', {}, 'Daily bonus'); });
+$('#games').addEventListener('click', function (e) { var b = e.target.closest('button[data-game]'); if (b) startGame(b.dataset.game); });
+$('#mkList').addEventListener('click', listItem);
+$('#mkSort').addEventListener('change', renderMarket);
+$('#mkItem').addEventListener('change', function () { var o = $('#mkItem').selectedOptions[0]; if (o && o.dataset.value) $('#mkPrice').value = o.dataset.value; });
+$('#tradeTo').addEventListener('change', function () { draft.to = $('#tradeTo').value; draft.want = emptySel(); renderBuilder(false); });
 $('#sendOffer').addEventListener('click', sendOffer);
-$('#tradeIn').addEventListener('click', function (e) { var b = e.target.closest('button[data-act]'); if (!b) return; respond(b.dataset.id, b.dataset.act === 'accept' ? 'accepted' : 'declined'); });
-$('#tradeOut').addEventListener('click', function (e) { var b = e.target.closest('button[data-act="cancel"]'); if (b) respond(b.dataset.id, 'cancelled'); });
-$('#playersBody').addEventListener('click', function (e) {
-  var b = e.target.closest('button[data-act="tradewith"]'); if (!b) return;
-  draft.to = b.dataset.id; draft.want = emptySel(); location.hash = '#trade'; renderBuilder(false);
-});
-$('#acctGo').addEventListener('click', createAccount);
-$('#acctName').addEventListener('keydown', function (e) { if (e.key === 'Enter') createAccount(); });
-
+$('#duelCreate').addEventListener('click', createDuel);
+$('#authLogin').addEventListener('click', function () { doAuth('in'); });
+$('#authSignup').addEventListener('click', function () { doAuth('up'); });
+$('#authPass').addEventListener('keydown', function (e) { if (e.key === 'Enter') doAuth('in'); });
+$('#acctGo').addEventListener('click', createProfile);
+$('#acctName').addEventListener('keydown', function (e) { if (e.key === 'Enter') createProfile(); });
+$('#signOut').addEventListener('click', async function () { try { await sb.auth.signOut(); } catch (e) {} ME = null; P = null; $('#auth').hidden = false; $('#signOut').hidden = true; renderHud(); });
 window.addEventListener('hashchange', showTab);
 setInterval(updateButtons, 1000);
-showTab(); renderOdds(); renderHud(); renderIdleTray(); updateButtons(); renderPlayers();
-boot();
+setInterval(function () { if (P && !busy && document.visibilityState === 'visible' && $('#dm').hidden && $('#gm').hidden) refreshAll(true); }, 10000);
+
+async function start() {
+  showTab(); renderOdds(); renderHud(); renderIdleTray(); updateButtons();
+  if (!(window.supabase && window.supabase.createClient)) { authMsg('Could not load the login library. Check your connection and reload.', true); return; }
+  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+  sb.auth.onAuthStateChange(function (ev, session) {
+    if (ev === 'SIGNED_OUT') setTimeout(function () { onSession(null); }, 0);
+  });
+  var r = await sb.auth.getSession();
+  await onSession(r.data && r.data.session);
+}
+start();
+
 })();
 </script>
-
-</body></html>
+</body>
+</html>
