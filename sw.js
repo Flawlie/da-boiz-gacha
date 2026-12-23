@@ -1,6 +1,6 @@
 /* Da Boiz Gacha service worker: caches the app shell and photos so it opens fast and installs as an app.
    The game itself always talks to the live database, so it needs internet to play. */
-const V = 'dbg-v9';
+const V = 'dbg-v11';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
